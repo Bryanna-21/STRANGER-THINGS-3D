@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import { Physics } from '@react-three/rapier';
-import { HawkinsWorld } from './engine/entities/HawkinsWorld';
+import { TownWorld } from './engine/entities/TownWorld';
 import { Combatants } from './engine/entities/Combatants';
 import { SporeField } from './engine/entities/SporeField';
 import { InvestigationNodes } from './engine/entities/InvestigationNodes';
@@ -17,8 +17,8 @@ import { CombatHud } from './ui/hud/CombatHud';
 export function App() {
   const [input] = useState(() => new InputController());
   const [audio] = useState(() => new CombatAudio());
-  const janePosRef = useRef<LiveVec3>({ x: 0, y: 1.2, z: 6 });
-  const henryPosRef = useRef<LiveVec3>({ x: 0, y: 1.2, z: -6 });
+  const playerPosRef = useRef<LiveVec3>({ x: 0, y: 1.2, z: 6 });
+  const bossPosRef = useRef<LiveVec3>({ x: 0, y: 1.2, z: -6 });
   const shakeRef = useRef(0);
   const threatPointerRef = useRef<HTMLDivElement | null>(null);
 
@@ -87,23 +87,23 @@ export function App() {
 
         <ArenaLighting />
         <SporeField />
-        <InvestigationNodes key={runId} janePosRef={janePosRef} />
+        <InvestigationNodes key={runId} playerPosRef={playerPosRef} />
 
         <Physics gravity={[0, -9.81, 0]} paused={isPaused}>
-          <HawkinsWorld />
+          <TownWorld />
           <Combatants
             key={runId}
             input={input}
-            janePosRef={janePosRef}
-            henryPosRef={henryPosRef}
+            playerPosRef={playerPosRef}
+            bossPosRef={bossPosRef}
             shakeRef={shakeRef}
             audio={audio}
           />
         </Physics>
 
         <CombatCamera
-          janePosRef={janePosRef}
-          henryPosRef={henryPosRef}
+          playerPosRef={playerPosRef}
+          bossPosRef={bossPosRef}
           shakeRef={shakeRef}
           threatPointerRef={threatPointerRef}
         />

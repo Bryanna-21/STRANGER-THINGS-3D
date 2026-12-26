@@ -7,7 +7,7 @@ interface TelekinesisBoltProps {
   id: number;
   startPos: [number, number, number];
   velocity: [number, number, number];
-  onHitHenry: (id: number) => void;
+  onHitBoss: (id: number) => void;
   onExpire: (id: number) => void;
 }
 
@@ -15,7 +15,7 @@ export function TelekinesisBolt({
   id,
   startPos,
   velocity,
-  onHitHenry,
+  onHitBoss,
   onExpire,
 }: TelekinesisBoltProps) {
   const bodyRef = useRef<RapierRigidBody | null>(null);
@@ -43,9 +43,9 @@ export function TelekinesisBolt({
       ccd
       onCollisionEnter={({ other }) => {
         if (hasHitRef.current) return;
-        if (other.rigidBodyObject?.name === 'henry') {
+        if (other.rigidBodyObject?.name === 'boss') {
           hasHitRef.current = true;
-          onHitHenry(id);
+          onHitBoss(id);
         }
       }}
     >

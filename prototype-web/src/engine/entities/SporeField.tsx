@@ -9,7 +9,7 @@ const dummy = new Object3D();
 export function SporeField() {
   const meshRef = useRef<InstancedMesh | null>(null);
   const clockRef = useRef(0);
-  const upsideDown = useGameStore((s) => s.upsideDown);
+  const otherSide = useGameStore((s) => s.otherSide);
 
   const seeds = useMemo(() => {
     const baseX = new Float32Array(SPORE_COUNT);
@@ -54,7 +54,7 @@ export function SporeField() {
 
     const dt = Math.min(delta, 0.05);
     const state = useGameStore.getState();
-    const surgeActive = state.phase === 'overdrive' || state.upsideDown;
+    const surgeActive = state.phase === 'overdrive' || state.otherSide;
     clockRef.current += dt * (surgeActive ? 2.5 : 1.0);
     const t = clockRef.current;
     const scaleBoost = surgeActive ? (state.level >= 4 ? 1.9 : state.level >= 3 ? 1.65 : 1.45) : 1.0;
@@ -78,9 +78,9 @@ export function SporeField() {
     <instancedMesh ref={meshRef} args={[undefined, undefined, SPORE_COUNT]} frustumCulled={false}>
       <octahedronGeometry args={[1, 0]} />
       <meshBasicMaterial
-        color={upsideDown ? '#ff5c8a' : '#d98aff'}
+        color={otherSide ? '#ff5c8a' : '#d98aff'}
         transparent
-        opacity={upsideDown ? 0.62 : 0.45}
+        opacity={otherSide ? 0.62 : 0.45}
       />
     </instancedMesh>
   );

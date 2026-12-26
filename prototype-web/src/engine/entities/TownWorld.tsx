@@ -20,7 +20,7 @@ interface BuildingSpec {
   size: [number, number, number];
   wallColor: string;
   roofColor: string;
-  style: 'lab' | 'mall' | 'house' | 'creel';
+  style: 'lab' | 'mall' | 'house' | 'tall';
   accent?: string;
 }
 
@@ -55,7 +55,7 @@ interface PedestrianSpec {
 
 const BUILDINGS: BuildingSpec[] = [
   {
-    name: 'hawkins-lab',
+    name: 'research-block',
     pos: [-34, 10, -36],
     size: [18, 20, 16],
     wallColor: '#b7c0ce',
@@ -72,7 +72,7 @@ const BUILDINGS: BuildingSpec[] = [
     style: 'lab',
   },
   {
-    name: 'starcourt-main',
+    name: 'market-hall',
     pos: [34, 6.5, -34],
     size: [24, 13, 18],
     wallColor: '#d8b4d5',
@@ -81,7 +81,7 @@ const BUILDINGS: BuildingSpec[] = [
     accent: '#ff4d6d',
   },
   {
-    name: 'starcourt-atrium',
+    name: 'market-atrium',
     pos: [34, 14.2, -34],
     size: [10, 2.4, 8],
     wallColor: '#e4c8e2',
@@ -89,7 +89,7 @@ const BUILDINGS: BuildingSpec[] = [
     style: 'mall',
   },
   {
-    name: 'byers-house',
+    name: 'house-a',
     pos: [-28, 3.2, 26],
     size: [9, 6.4, 8],
     wallColor: '#f3e5c8',
@@ -98,7 +98,7 @@ const BUILDINGS: BuildingSpec[] = [
     accent: '#f4a261',
   },
   {
-    name: 'wheeler-house',
+    name: 'house-b',
     pos: [-14, 3.5, 28],
     size: [10, 7, 9],
     wallColor: '#e1ecf4',
@@ -106,7 +106,7 @@ const BUILDINGS: BuildingSpec[] = [
     style: 'house',
   },
   {
-    name: 'melvalds-shop',
+    name: 'corner-shop',
     pos: [-42, 4, 24],
     size: [10, 8, 9],
     wallColor: '#e2a3b2',
@@ -115,12 +115,12 @@ const BUILDINGS: BuildingSpec[] = [
     accent: '#ffd166',
   },
   {
-    name: 'creel-house',
+    name: 'tall-house',
     pos: [32, 7.5, 30],
     size: [13, 15, 13],
     wallColor: '#c7b5d4',
     roofColor: '#352242',
-    style: 'creel',
+    style: 'tall',
     accent: '#c77dff',
   },
   {
@@ -151,9 +151,9 @@ const BUILDINGS: BuildingSpec[] = [
 
 const LANDMARK_BEACONS: LandmarkBeacon[] = [
   { name: 'beacon-lab', pos: [-34, 30, -36], height: 18, radius: 0.35, color: '#4cc9f0' },
-  { name: 'beacon-starcourt', pos: [34, 23, -34], height: 16, radius: 0.35, color: '#ff4d6d' },
+  { name: 'beacon-market', pos: [34, 23, -34], height: 16, radius: 0.35, color: '#ff4d6d' },
   { name: 'beacon-downtown', pos: [-22, 16, 28], height: 14, radius: 0.3, color: '#ffd166' },
-  { name: 'beacon-creel', pos: [32, 27, 30], height: 18, radius: 0.35, color: '#c77dff' },
+  { name: 'beacon-tall-house', pos: [32, 27, 30], height: 18, radius: 0.35, color: '#c77dff' },
 ];
 
 const TREES: { pos: [number, number, number]; scale: number; crownColor: string }[] = [
@@ -213,12 +213,12 @@ const DEBRIS_PROPS: [number, number, number][] = [
   [0, 0.6, -24],
 ];
 
-export function HawkinsWorld() {
+export function TownWorld() {
   const carRefs = useRef<(Group | null)[]>([]);
   const pedRefs = useRef<(Group | null)[]>([]);
   const vineGroupRef = useRef<Group | null>(null);
   const clockRef = useRef(0);
-  const upsideDown = useGameStore((s) => s.upsideDown);
+  const otherSide = useGameStore((s) => s.otherSide);
 
   const pbr = useMemo(() => {
     return {
@@ -249,7 +249,7 @@ export function HawkinsWorld() {
     const t = clockRef.current;
 
     if (vineGroupRef.current) {
-      const targetScale = state.upsideDown ? (state.level >= 4 ? 1.45 : 1.25) : state.level === 2 ? 0.55 : 0.22;
+      const targetScale = state.otherSide ? (state.level >= 4 ? 1.45 : 1.25) : state.level === 2 ? 0.55 : 0.22;
       const curScale = vineGroupRef.current.scale.y;
       const nextScale = curScale + (targetScale - curScale) * Math.min(1, dt * 3.0);
       vineGroupRef.current.scale.set(1, nextScale, 1);
@@ -289,12 +289,12 @@ export function HawkinsWorld() {
     }
   });
 
-  const groundTint = upsideDown ? '#8c4358' : '#7ea876';
-  const roadTint = upsideDown ? '#6e5866' : '#9aa0ad';
-  const foliageColorOverride = upsideDown ? '#4a1c2a' : undefined;
+  const groundTint = otherSide ? '#8c4358' : '#7ea876';
+  const roadTint = otherSide ? '#6e5866' : '#9aa0ad';
+  const foliageColorOverride = otherSide ? '#4a1c2a' : undefined;
 
   return (
-    <group name="hawkins-world">
+    <group name="town-world">
       {/* Main Town Ground With 4K-Grade PBR Texture */}
       <RigidBody
         type="fixed"
@@ -358,11 +358,11 @@ export function HawkinsWorld() {
       {/* Center Road Stripes */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]}>
         <planeGeometry args={[0.22, 148]} />
-        <meshBasicMaterial color={upsideDown ? '#ff4d6d' : '#e9c46a'} />
+        <meshBasicMaterial color={otherSide ? '#ff4d6d' : '#e9c46a'} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 12]}>
         <planeGeometry args={[148, 0.22]} />
-        <meshBasicMaterial color={upsideDown ? '#ff4d6d' : '#e9c46a'} />
+        <meshBasicMaterial color={otherSide ? '#ff4d6d' : '#e9c46a'} />
       </mesh>
 
       {/* Textured Concrete Sidewalk Borders */}
@@ -372,7 +372,7 @@ export function HawkinsWorld() {
           map={pbr.concrete.map}
           bumpMap={pbr.concrete.bumpMap}
           bumpScale={0.06}
-          color={upsideDown ? '#7d5b68' : '#b4bac6'}
+          color={otherSide ? '#7d5b68' : '#b4bac6'}
           roughness={0.86}
         />
       </mesh>
@@ -382,12 +382,12 @@ export function HawkinsWorld() {
           map={pbr.concrete.map}
           bumpMap={pbr.concrete.bumpMap}
           bumpScale={0.06}
-          color={upsideDown ? '#7d5b68' : '#b4bac6'}
+          color={otherSide ? '#7d5b68' : '#b4bac6'}
           roughness={0.86}
         />
       </mesh>
 
-      {/* Glowing Upside Down Rift Cracks */}
+      {/* Glowing Other Side Rift Cracks */}
       {RIFT_FISSURES.map((rift, idx) => (
         <mesh
           key={`rift-${idx}`}
@@ -395,12 +395,12 @@ export function HawkinsWorld() {
           rotation={[-Math.PI / 2, 0, rift.rotY]}
         >
           <planeGeometry args={rift.size} />
-          <meshBasicMaterial color="#ff1e42" transparent opacity={upsideDown ? 0.92 : 0.72} />
+          <meshBasicMaterial color="#ff1e42" transparent opacity={otherSide ? 0.92 : 0.72} />
         </mesh>
       ))}
 
-      {/* Creeping Upside Down Vines & Organic Tendrils */}
-      <group ref={vineGroupRef} name="upside-down-vines" scale={[1, 0.22, 1]}>
+      {/* Creeping Other Side Vines & Organic Tendrils */}
+      <group ref={vineGroupRef} name="other-side-vines" scale={[1, 0.22, 1]}>
         {RIFT_FISSURES.map((rift, rIdx) =>
           [0, 1, 2, 3].map((vIdx) => {
             const angle = rift.rotY + vIdx * (Math.PI / 2);
@@ -414,7 +414,7 @@ export function HawkinsWorld() {
                   <meshStandardMaterial
                     color="#3d0e1e"
                     emissive="#590d22"
-                    emissiveIntensity={upsideDown ? 0.85 : 0.35}
+                    emissiveIntensity={otherSide ? 0.85 : 0.35}
                     roughness={0.85}
                   />
                 </mesh>
@@ -423,7 +423,7 @@ export function HawkinsWorld() {
                   <meshStandardMaterial
                     color="#4a1226"
                     emissive="#800f2f"
-                    emissiveIntensity={upsideDown ? 0.75 : 0.12}
+                    emissiveIntensity={otherSide ? 0.75 : 0.12}
                     roughness={0.85}
                   />
                 </mesh>
@@ -485,7 +485,7 @@ export function HawkinsWorld() {
             </mesh>
 
             {/* Roof & Architectural Crown */}
-            {b.style === 'house' || b.style === 'creel' ? (
+            {b.style === 'house' || b.style === 'tall' ? (
               <>
                 <mesh
                   position={[0, halfH + 1.35, 0]}
@@ -535,8 +535,8 @@ export function HawkinsWorld() {
             <mesh position={[-b.size[0] * 0.22, 0.3, b.size[2] / 2 + 0.05]}>
               <boxGeometry args={[1.3, 1.4, 0.1]} />
               <meshStandardMaterial
-                color={upsideDown ? '#ff4d6d' : '#fff3b0'}
-                emissive={upsideDown ? '#ff1e42' : '#ffd166'}
+                color={otherSide ? '#ff4d6d' : '#fff3b0'}
+                emissive={otherSide ? '#ff1e42' : '#ffd166'}
                 emissiveIntensity={0.55}
                 roughness={0.2}
               />
@@ -544,8 +544,8 @@ export function HawkinsWorld() {
             <mesh position={[b.size[0] * 0.22, 0.3, b.size[2] / 2 + 0.05]}>
               <boxGeometry args={[1.3, 1.4, 0.1]} />
               <meshStandardMaterial
-                color={upsideDown ? '#ff4d6d' : '#fff3b0'}
-                emissive={upsideDown ? '#ff1e42' : '#ffd166'}
+                color={otherSide ? '#ff4d6d' : '#fff3b0'}
+                emissive={otherSide ? '#ff1e42' : '#ffd166'}
                 emissiveIntensity={0.55}
                 roughness={0.2}
               />
@@ -591,7 +591,7 @@ export function HawkinsWorld() {
           <group key={`tree-${idx}`} position={tree.pos} scale={tree.scale}>
             <mesh position={[0, 1.1, 0]} castShadow>
               <cylinderGeometry args={[0.22, 0.3, 2.2, 8]} />
-              <meshStandardMaterial color={upsideDown ? '#3b2329' : '#6f4e37'} roughness={0.9} />
+              <meshStandardMaterial color={otherSide ? '#3b2329' : '#6f4e37'} roughness={0.9} />
             </mesh>
             <mesh position={[0, 3.0, 0]} castShadow>
               <dodecahedronGeometry args={[1.45, 0]} />
@@ -675,7 +675,7 @@ export function HawkinsWorld() {
         </group>
       ))}
 
-      {/* Hawkins Streetlamps */}
+      {/* Streetlamps */}
       {STREETLAMPS.map((pos, idx) => (
         <RigidBody
           key={`lamp-${idx}`}
@@ -690,7 +690,7 @@ export function HawkinsWorld() {
           </mesh>
           <mesh position={[0, 3.25, 0]}>
             <sphereGeometry args={[0.28, 10, 10]} />
-            <meshBasicMaterial color={upsideDown ? '#ff4d6d' : '#ffd166'} />
+            <meshBasicMaterial color={otherSide ? '#ff4d6d' : '#ffd166'} />
           </mesh>
         </RigidBody>
       ))}

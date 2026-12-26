@@ -22,7 +22,7 @@ const DEADZONE = 0.12;
 export function CombatHud({ input, audio, threatPointerRef }: CombatHudProps) {
   const level = useGameStore((s) => s.level);
   const maxLevel = useGameStore((s) => s.maxLevel);
-  const upsideDown = useGameStore((s) => s.upsideDown);
+  const otherSide = useGameStore((s) => s.otherSide);
   const dimensionShiftCooldown = useGameStore((s) => s.dimensionShiftCooldown);
   const cluesCollected = useGameStore((s) => s.cluesCollected);
   const cluesRequired = useGameStore((s) => s.cluesRequired);
@@ -30,8 +30,8 @@ export function CombatHud({ input, audio, threatPointerRef }: CombatHudProps) {
   const telekinesisRank = useGameStore((s) => s.telekinesisRank);
   const wardRank = useGameStore((s) => s.wardRank);
   const highestUnlockedLevel = useGameStore((s) => s.highestUnlockedLevel);
-  const janeHealth = useGameStore((s) => s.janeHealth);
-  const henryHealth = useGameStore((s) => s.henryHealth);
+  const playerHealth = useGameStore((s) => s.playerHealth);
+  const bossHealth = useGameStore((s) => s.bossHealth);
   const phase = useGameStore((s) => s.phase);
   const isPaused = useGameStore((s) => s.isPaused);
   const cooldowns = useGameStore((s) => s.cooldowns);
@@ -52,8 +52,8 @@ export function CombatHud({ input, audio, threatPointerRef }: CombatHudProps) {
   const wardActive = cooldowns.ward > 1.5;
   const chapterLabel = CHAPTER_TITLES[level] ?? `CHAPTER ${level}`;
   const currentMission = getMissionConfig(level);
-  const activeBeat = resolveLevel1Beat({ level, cluesCollected, cluesRequired, henryHealth, phase });
-  const shiftLocked = level >= 5 && upsideDown;
+  const activeBeat = resolveLevel1Beat({ level, cluesCollected, cluesRequired, bossHealth, phase });
+  const shiftLocked = level >= 5 && otherSide;
   const shiftReady = !shiftLocked && dimensionShiftCooldown <= 0;
 
   const handleToggleMute = () => {
@@ -160,11 +160,11 @@ export function CombatHud({ input, audio, threatPointerRef }: CombatHudProps) {
         }}
       >
         <div style={{ width: 'min(210px, 31vw)' }}>
-          <div style={{ color: '#f1faee', fontSize: 12, marginBottom: 4 }}>JANE {janeHealth}</div>
+          <div style={{ color: '#f1faee', fontSize: 12, marginBottom: 4 }}>PLAYER {playerHealth}</div>
           <div style={{ height: 6, background: 'rgba(255,255,255,0.12)', borderRadius: 3 }}>
             <div
               style={{
-                width: `${janeHealth}%`,
+                width: `${playerHealth}%`,
                 height: '100%',
                 background: '#e63946',
                 borderRadius: 3,
@@ -178,12 +178,12 @@ export function CombatHud({ input, audio, threatPointerRef }: CombatHudProps) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div
               style={{
-                color: upsideDown ? '#ff4d6d' : phase === 'overdrive' ? '#c77dff' : '#a8dadc',
+                color: otherSide ? '#ff4d6d' : phase === 'overdrive' ? '#c77dff' : '#a8dadc',
                 fontSize: 12,
                 letterSpacing: 1.5,
               }}
             >
-              L{level}/{maxLevel} · {upsideDown ? 'UPSIDE DOWN' : 'HAWKINS'}
+              L{level}/{maxLevel} · {otherSide ? 'OTHER SIDE' : 'TOWN'}
             </div>
 
             <button
@@ -196,13 +196,13 @@ export function CombatHud({ input, audio, threatPointerRef }: CombatHudProps) {
                 height: 30,
                 borderRadius: '50%',
                 border: `1px solid ${
-                  upsideDown
+                  otherSide
                     ? 'rgba(255, 77, 109, 0.7)'
                     : shiftReady
                       ? 'rgba(199, 125, 255, 0.65)'
                       : 'rgba(255, 255, 255, 0.18)'
                 }`,
-                background: upsideDown ? 'rgba(128, 15, 47, 0.55)' : 'rgba(20, 19, 26, 0.72)',
+                background: otherSide ? 'rgba(128, 15, 47, 0.55)' : 'rgba(20, 19, 26, 0.72)',
                 color: shiftReady ? '#f1faee' : 'rgba(241, 250, 238, 0.35)',
                 fontSize: 13,
                 lineHeight: 1,
@@ -299,12 +299,12 @@ export function CombatHud({ input, audio, threatPointerRef }: CombatHudProps) {
 
         <div style={{ width: 'min(210px, 31vw)', textAlign: 'right' }}>
           <div style={{ color: '#f1faee', fontSize: 12, marginBottom: 4 }}>
-            {currentMission.bossName} {henryHealth}
+            {currentMission.bossName} {bossHealth}
           </div>
           <div style={{ height: 6, background: 'rgba(255,255,255,0.12)', borderRadius: 3 }}>
             <div
               style={{
-                width: `${henryHealth}%`,
+                width: `${bossHealth}%`,
                 height: '100%',
                 marginLeft: 'auto',
                 background: '#9d4edd',
@@ -332,7 +332,7 @@ export function CombatHud({ input, audio, threatPointerRef }: CombatHudProps) {
           ref={threatPointerRef}
           style={{
             opacity: 0,
-            color: upsideDown || phase === 'overdrive' ? '#ff2a55' : '#c77dff',
+            color: otherSide || phase === 'overdrive' ? '#ff2a55' : '#c77dff',
             fontSize: 16,
             lineHeight: 1,
             willChange: 'transform, opacity',
@@ -369,7 +369,7 @@ export function CombatHud({ input, audio, threatPointerRef }: CombatHudProps) {
             THE SIGNAL WAS ONLY THE BEGINNING
           </div>
           <div style={{ fontSize: 11, color: "#a8dadc", lineHeight: 1.45 }}>
-            Chapter 1 complete. The frequency leads deeper into Hawkins woods—Chapter 2 is unlocked.
+            Chapter 1 complete. The frequency leads deeper into the woods—Chapter 2 is unlocked.
           </div>
           <button
             type="button"

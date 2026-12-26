@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 
-export type RigVariant = 'jane' | 'henry';
+export type RigVariant = 'player' | 'boss';
 
 interface CharacterMeshProps {
   variant: RigVariant;
@@ -29,17 +29,17 @@ export function CharacterMesh({
   const rightKneeRef = useRef<Group | null>(null);
   const clockRef = useRef(0);
 
-  const isJane = variant === 'jane';
+  const isPlayer = variant === 'player';
 
-  // Human skin & outfit palette (distinct Jane vs. Henry silhouette)
-  const skinColor = isJane ? '#f1c29b' : '#e5c3a6';
-  const outfitMain = isJane ? '#d62839' : '#3a2459';
-  const outfitTrim = isJane ? '#4ea8de' : '#9d4edd';
-  const pantsColor = isJane ? '#243b55' : '#1b1824';
-  const shoeColor = isJane ? '#f4f1de' : '#111017';
-  const hairColor = isJane ? '#4a2c1d' : '#2b1e19';
-  const auraColor = isJane ? '#ff758f' : '#c77dff';
-  const emissiveTone = isJane ? '#590d22' : '#240046';
+  // Human skin & outfit palette (distinct Player vs. Boss silhouette)
+  const skinColor = isPlayer ? '#f1c29b' : '#e5c3a6';
+  const outfitMain = isPlayer ? '#d62839' : '#3a2459';
+  const outfitTrim = isPlayer ? '#4ea8de' : '#9d4edd';
+  const pantsColor = isPlayer ? '#243b55' : '#1b1824';
+  const shoeColor = isPlayer ? '#f4f1de' : '#111017';
+  const hairColor = isPlayer ? '#4a2c1d' : '#2b1e19';
+  const auraColor = isPlayer ? '#ff758f' : '#c77dff';
+  const emissiveTone = isPlayer ? '#590d22' : '#240046';
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -52,7 +52,7 @@ export function CharacterMesh({
 
     if (rootRef.current) {
       const strideBob = moving ? Math.abs(Math.sin(t)) * 0.06 : 0;
-      const hoverLift = isJane ? -0.06 : 0.06 + Math.sin(t * 0.75) * 0.06;
+      const hoverLift = isPlayer ? -0.06 : 0.06 + Math.sin(t * 0.75) * 0.06;
       rootRef.current.position.y = hoverLift + strideBob;
       rootRef.current.rotation.x = moving ? 0.1 : casting ? -0.06 : 0;
     }
@@ -113,7 +113,7 @@ export function CharacterMesh({
     void oppHipSwing;
   });
 
-  const heightScale = isJane ? 0.96 : 1.06;
+  const heightScale = isPlayer ? 0.96 : 1.06;
 
   return (
     <group ref={rootRef} name={`${variant}-rig`} scale={[heightScale, heightScale, heightScale]}>
@@ -131,7 +131,7 @@ export function CharacterMesh({
           <meshStandardMaterial
             color={outfitMain}
             emissive={emissiveTone}
-            emissiveIntensity={isJane ? 0.25 : 0.55}
+            emissiveIntensity={isPlayer ? 0.25 : 0.55}
             roughness={0.62}
           />
         </mesh>
@@ -156,8 +156,8 @@ export function CharacterMesh({
 
         {/* Hair Crown & Back Volume */}
         <mesh
-          position={[0, isJane ? 0.83 : 0.85, isJane ? -0.02 : -0.03]}
-          scale={isJane ? [0.96, 0.92, 1.02] : [0.98, 1.04, 1.06]}
+          position={[0, isPlayer ? 0.83 : 0.85, isPlayer ? -0.02 : -0.03]}
+          scale={isPlayer ? [0.96, 0.92, 1.02] : [0.98, 1.04, 1.06]}
           castShadow
         >
           <sphereGeometry args={[0.218, 18, 18, 0, Math.PI * 2, 0, Math.PI * 0.62]} />

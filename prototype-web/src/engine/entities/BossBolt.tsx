@@ -3,21 +3,21 @@ import { useFrame } from '@react-three/fiber';
 import { RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import { useGameStore } from '../../store/gameStore';
 
-interface HenryBoltProps {
+interface BossBoltProps {
   id: number;
   startPos: [number, number, number];
   velocity: [number, number, number];
-  onHitJane: (id: number) => void;
+  onHitPlayer: (id: number) => void;
   onExpire: (id: number) => void;
 }
 
-export function HenryBolt({
+export function BossBolt({
   id,
   startPos,
   velocity,
-  onHitJane,
+  onHitPlayer,
   onExpire,
-}: HenryBoltProps) {
+}: BossBoltProps) {
   const bodyRef = useRef<RapierRigidBody | null>(null);
   const ageRef = useRef(0);
   const resolvedRef = useRef(false);
@@ -38,16 +38,16 @@ export function HenryBolt({
   return (
     <RigidBody
       ref={bodyRef}
-      name={`henry-bolt-${id}`}
+      name={`boss-bolt-${id}`}
       position={startPos}
       gravityScale={0}
       ccd
       onCollisionEnter={({ other }) => {
         if (resolvedRef.current) return;
         const targetName = other.rigidBodyObject?.name ?? '';
-        if (targetName === 'jane') {
+        if (targetName === 'player') {
           resolvedRef.current = true;
-          onHitJane(id);
+          onHitPlayer(id);
         } else if (targetName === 'pillar' || targetName.startsWith('wall-')) {
           resolvedRef.current = true;
           onExpire(id);

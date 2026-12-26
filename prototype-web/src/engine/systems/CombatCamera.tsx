@@ -10,19 +10,19 @@ export interface LiveVec3 {
 }
 
 interface CombatCameraProps {
-  janePosRef: MutableRefObject<LiveVec3>;
-  henryPosRef: MutableRefObject<LiveVec3>;
+  playerPosRef: MutableRefObject<LiveVec3>;
+  bossPosRef: MutableRefObject<LiveVec3>;
   shakeRef: MutableRefObject<number>;
   threatPointerRef: MutableRefObject<HTMLDivElement | null>;
 }
 
 const desiredPos = new Vector3();
 const desiredLook = new Vector3();
-const projectedHenry = new Vector3();
+const projectedBoss = new Vector3();
 
 export function CombatCamera({
-  janePosRef,
-  henryPosRef,
+  playerPosRef,
+  bossPosRef,
   shakeRef,
   threatPointerRef,
 }: CombatCameraProps) {
@@ -32,8 +32,8 @@ export function CombatCamera({
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const state = useGameStore.getState();
-    const jPos = janePosRef.current;
-    const hPos = henryPosRef.current;
+    const jPos = playerPosRef.current;
+    const hPos = bossPosRef.current;
 
     const overdrivePull = state.phase === 'overdrive' ? -1.4 : 0;
     const heightBoost = Math.max(0, (jPos.y - 1.2) * 0.65);
@@ -72,12 +72,12 @@ export function CombatCamera({
       if (distSq < 110 || state.phase === 'victory' || state.phase === 'defeat') {
         pointerEl.style.opacity = '0';
       } else {
-        projectedHenry.set(hPos.x, hPos.y + 0.6, hPos.z).project(camera);
+        projectedBoss.set(hPos.x, hPos.y + 0.6, hPos.z).project(camera);
 
-        let sx = projectedHenry.x;
-        let sy = projectedHenry.y;
+        let sx = projectedBoss.x;
+        let sy = projectedBoss.y;
 
-        if (projectedHenry.z > 1) {
+        if (projectedBoss.z > 1) {
           sx = -sx;
           sy = -sy;
         }

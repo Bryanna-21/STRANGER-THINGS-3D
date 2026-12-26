@@ -21,14 +21,17 @@ export interface PersistedCampaignSave {
 export const CHAPTER_TITLES: Record<number, string> = {
   1: 'THE DISAPPEARANCE',
   2: 'THE FOREST',
-  3: 'THE LABORATORY',
+  3: 'THE FACILITY',
   4: 'THE UNDERGROUND',
   5: 'THE OTHER SIDE',
   6: 'THE MIND',
   7: 'THE FINAL BREACH',
 };
 
-const SAVE_STORAGE_KEY = 'stranger_things_3d_save_v1';
+const SAVE_STORAGE_KEY = 'prototype_campaign_save_v2';
+const SAVE_VERSION = 2;
+// Read once so progress from before the rename is not lost.
+const LEGACY_SAVE_STORAGE_KEY = 'stranger_things_3d_save_v1';
 const MAX_LEVEL = 7;
 export const UPGRADE_COST_XP = 100;
 export const MAX_ABILITY_RANK = 3;
@@ -44,7 +47,9 @@ function loadSavedProgress(): PersistedCampaignSave {
     if (typeof window === 'undefined' || !window.localStorage) {
       return { highestUnlockedLevel: 1, xp: 0, completedLevels: [], telekinesisRank: 1, wardRank: 1 };
     }
-    const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(SAVE_STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_SAVE_STORAGE_KEY);
     if (!raw) {
       return { highestUnlockedLevel: 1, xp: 0, completedLevels: [], telekinesisRank: 1, wardRank: 1 };
     }
@@ -65,7 +70,7 @@ function loadSavedProgress(): PersistedCampaignSave {
 function writeSavedProgress(save: PersistedCampaignSave): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
-    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(save));
+    window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify({ version: SAVE_VERSION, ...save }));
   } catch {
     // Ignore storage quota or private-mode errors
   }
@@ -76,7 +81,7 @@ export interface GameState {
   /** Changes on every chapter start so per-run scene state is remounted. */
   runId: number;
   maxLevel: number;
-  upsideDown: boolean;
+  otherSide: boolean;
   dimensionShiftCooldown: number;
   cluesCollected: number;
   cluesRequired: number;
@@ -85,8 +90,8 @@ export interface GameState {
   wardRank: number;
   highestUnlockedLevel: number;
   completedLevels: number[];
-  janeHealth: number;
-  henryHealth: number;
+  playerHealth: number;
+  bossHealth: number;
   phase: CombatPhase;
   inputMode: InputMode;
   isPaused: boolean;
@@ -95,12 +100,12 @@ export interface GameState {
   setInputMode: (mode: InputMode) => void;
   setPaused: (paused: boolean) => void;
   togglePaused: () => void;
-  setUpsideDown: (active: boolean) => void;
+  setOtherSide: (active: boolean) => void;
   toggleDimension: () => void;
   collectClue: () => void;
   upgradeAbility: (ability: 'telekinesis' | 'ward') => void;
   selectChapter: (targetLevel: number) => void;
-  applyDamage: (target: 'jane' | 'henry', amount: number) => void;
+  applyDamage: (target: 'player' | 'boss', amount: number) => void;
   triggerCooldown: (ability: keyof AbilityCooldowns, durationSec: number) => void;
   tickCooldowns: (deltaSec: number) => void;
   resetMatch: () => void;
@@ -113,7 +118,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   level: 1,
   runId: 0,
   maxLevel: MAX_LEVEL,
-  upsideDown: false,
+  otherSide: false,
   dimensionShiftCooldown: 0,
   cluesCollected: 0,
   cluesRequired: level1Mission.cluesRequired,
@@ -122,8 +127,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   wardRank: initialSave.wardRank,
   highestUnlockedLevel: initialSave.highestUnlockedLevel,
   completedLevels: initialSave.completedLevels,
-  janeHealth: 100,
-  henryHealth: 100,
+  playerHealth: 100,
+  bossHealth: 100,
   phase: 'engagement',
   inputMode: 'desktop',
   isPaused: false,
@@ -132,20 +137,20 @@ export const useGameStore = create<GameState>((set, get) => ({
   setPhase: (phase) =>
     set((state) => ({
       phase,
-      upsideDown: state.level >= 5 || phase === 'overdrive' ? true : state.upsideDown,
+      otherSide: state.level >= 5 || phase === 'overdrive' ? true : state.otherSide,
     })),
 
   setInputMode: (inputMode) => set({ inputMode }),
   setPaused: (isPaused) => set({ isPaused }),
   togglePaused: () => set((state) => ({ isPaused: !state.isPaused })),
-  setUpsideDown: (upsideDown) => set({ upsideDown }),
+  setOtherSide: (otherSide) => set({ otherSide }),
 
   toggleDimension: () => {
     const state = get();
     if (state.isPaused || state.dimensionShiftCooldown > 0) return;
-    if (state.level >= 5 && state.upsideDown) return;
+    if (state.level >= 5 && state.otherSide) return;
     set({
-      upsideDown: !state.upsideDown,
+      otherSide: !state.otherSide,
       dimensionShiftCooldown: 1.2,
     });
   },
@@ -204,12 +209,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       level: clamped,
       runId: state.runId + 1,
-      upsideDown: clamped >= 5,
+      otherSide: clamped >= 5,
       dimensionShiftCooldown: 0,
       cluesCollected: 0,
       cluesRequired: mission.cluesRequired,
-      janeHealth: 100,
-      henryHealth: 100,
+      playerHealth: 100,
+      bossHealth: 100,
       phase: clamped >= 6 ? 'overdrive' : 'engagement',
       isPaused: false,
       cooldowns: { ...INITIAL_COOLDOWNS },
@@ -220,16 +225,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     const { isPaused, phase } = get();
     if (isPaused || phase === 'victory' || phase === 'defeat') return;
     const cleanAmount = Math.max(0, amount);
-    if (target === 'jane') {
-      const nextHealth = Math.max(0, get().janeHealth - cleanAmount);
+    if (target === 'player') {
+      const nextHealth = Math.max(0, get().playerHealth - cleanAmount);
       set({
-        janeHealth: nextHealth,
+        playerHealth: nextHealth,
         phase: nextHealth <= 0 ? 'defeat' : get().phase,
       });
     } else {
       const state = get();
       const canFinishBoss = state.cluesCollected >= state.cluesRequired;
-      const rawNext = state.henryHealth - cleanAmount;
+      const rawNext = state.bossHealth - cleanAmount;
       const nextHealth = canFinishBoss ? Math.max(0, rawNext) : Math.max(15, rawNext);
 
       if (nextHealth <= 0 && canFinishBoss) {
@@ -253,15 +258,15 @@ export const useGameStore = create<GameState>((set, get) => ({
           set({
             level: nextLevel,
             runId: state.runId + 1,
-            upsideDown: nextLevel >= 5 ? true : state.upsideDown,
+            otherSide: nextLevel >= 5 ? true : state.otherSide,
             dimensionShiftCooldown: 0,
             cluesCollected: 0,
             cluesRequired: nextMission.cluesRequired,
             xp: updatedXp,
             highestUnlockedLevel: nextHighest,
             completedLevels: updatedCompleted,
-            janeHealth: Math.min(100, state.janeHealth + 35),
-            henryHealth: 100,
+            playerHealth: Math.min(100, state.playerHealth + 35),
+            bossHealth: 100,
             phase: nextLevel >= 6 ? 'overdrive' : 'engagement',
           });
         } else {
@@ -273,14 +278,14 @@ export const useGameStore = create<GameState>((set, get) => ({
             wardRank: state.wardRank,
           });
           set({
-            henryHealth: 0,
+            bossHealth: 0,
             xp: updatedXp,
             completedLevels: updatedCompleted,
             phase: 'victory',
           });
         }
       } else {
-        set({ henryHealth: nextHealth });
+        set({ bossHealth: nextHealth });
       }
     }
   },
@@ -315,7 +320,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       level: 1,
       runId,
       maxLevel: MAX_LEVEL,
-      upsideDown: false,
+      otherSide: false,
       dimensionShiftCooldown: 0,
       cluesCollected: 0,
       cluesRequired: m1.cluesRequired,
@@ -324,8 +329,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       wardRank: saved.wardRank,
       highestUnlockedLevel: saved.highestUnlockedLevel,
       completedLevels: saved.completedLevels,
-      janeHealth: 100,
-      henryHealth: 100,
+      playerHealth: 100,
+      bossHealth: 100,
       phase: 'engagement',
       isPaused: false,
       cooldowns: { ...INITIAL_COOLDOWNS },

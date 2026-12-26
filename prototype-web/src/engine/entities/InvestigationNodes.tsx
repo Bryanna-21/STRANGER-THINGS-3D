@@ -5,7 +5,7 @@ import { useGameStore } from '../../store/gameStore';
 import type { LiveVec3 } from '../systems/CombatCamera';
 
 interface InvestigationNodesProps {
-  janePosRef: { current: LiveVec3 };
+  playerPosRef: { current: LiveVec3 };
 }
 
 const NODE_POSITIONS: [number, number, number][] = [
@@ -17,7 +17,7 @@ const NODE_POSITIONS: [number, number, number][] = [
 
 const COLLECT_RADIUS = 2.75;
 
-export function InvestigationNodes({ janePosRef }: InvestigationNodesProps) {
+export function InvestigationNodes({ playerPosRef }: InvestigationNodesProps) {
   const level = useGameStore((s) => s.level);
   const cluesRequired = useGameStore((s) => s.cluesRequired);
   const cluesCollected = useGameStore((s) => s.cluesCollected);
@@ -36,8 +36,8 @@ export function InvestigationNodes({ janePosRef }: InvestigationNodesProps) {
     const dt = Math.min(delta, 0.05);
     spinRef.current += dt * 2.2;
 
-    const jx = janePosRef.current.x;
-    const jz = janePosRef.current.z;
+    const jx = playerPosRef.current.x;
+    const jz = playerPosRef.current.z;
 
     for (let i = 0; i < activeNodes.length; i++) {
       const m = meshRefs.current[i];

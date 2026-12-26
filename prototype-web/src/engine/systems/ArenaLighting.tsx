@@ -5,14 +5,14 @@ import { useGameStore } from '../../store/gameStore';
 
 const duskBg = new Color('#1c2438');
 const level2Bg = new Color('#261830');
-const upsideDownBg = new Color('#19070f');
+const otherSideBg = new Color('#19070f');
 const finalLevelBg = new Color('#110308');
 
 const normalRiftColor = new Color('#9d4edd');
 const overdriveRiftColor = new Color('#ff2a55');
 
 const warmKeyColor = new Color('#ffe5b4');
-const upsideKeyColor = new Color('#ff5c77');
+const otherSideKeyColor = new Color('#ff5c77');
 
 export function ArenaLighting() {
   const { scene } = useThree();
@@ -24,12 +24,12 @@ export function ArenaLighting() {
     const dt = Math.min(delta, 0.05);
     const state = useGameStore.getState();
     const isOverdrive = state.phase === 'overdrive';
-    const isUpsideDown = state.upsideDown || state.level >= 3 || isOverdrive;
+    const isOtherSide = state.otherSide || state.level >= 3 || isOverdrive;
 
     const targetBg = state.level >= 4
       ? finalLevelBg
-      : isUpsideDown
-        ? upsideDownBg
+      : isOtherSide
+        ? otherSideBg
         : state.level === 2
           ? level2Bg
           : duskBg;
@@ -40,24 +40,24 @@ export function ArenaLighting() {
     }
     if (scene.fog instanceof Fog) {
       scene.fog.color.lerp(targetBg, alpha);
-      const targetNear = isUpsideDown ? 26 : 34;
-      const targetFar = isUpsideDown ? 90 : 108;
+      const targetNear = isOtherSide ? 26 : 34;
+      const targetFar = isOtherSide ? 90 : 108;
       scene.fog.near += (targetNear - scene.fog.near) * alpha;
       scene.fog.far += (targetFar - scene.fog.far) * alpha;
     }
 
-    pulseClockRef.current += dt * (state.level >= 4 ? 9.5 : isUpsideDown ? 7.2 : state.level === 2 ? 4.8 : 3.0);
+    pulseClockRef.current += dt * (state.level >= 4 ? 9.5 : isOtherSide ? 7.2 : state.level === 2 ? 4.8 : 3.0);
 
     if (riftLightRef.current) {
-      riftLightRef.current.color.copy(isUpsideDown ? overdriveRiftColor : normalRiftColor);
-      const baseIntensity = state.level >= 4 ? 9.4 : isUpsideDown ? 7.6 : state.level === 2 ? 5.8 : 4.5;
-      const wave = Math.sin(pulseClockRef.current) * (isUpsideDown ? 1.9 : 0.65);
+      riftLightRef.current.color.copy(isOtherSide ? overdriveRiftColor : normalRiftColor);
+      const baseIntensity = state.level >= 4 ? 9.4 : isOtherSide ? 7.6 : state.level === 2 ? 5.8 : 4.5;
+      const wave = Math.sin(pulseClockRef.current) * (isOtherSide ? 1.9 : 0.65);
       riftLightRef.current.intensity = Math.max(1.5, baseIntensity + wave);
     }
 
     if (dirLightRef.current) {
-      dirLightRef.current.color.lerp(isUpsideDown ? upsideKeyColor : warmKeyColor, alpha);
-      dirLightRef.current.intensity = isUpsideDown ? 1.55 : 1.85;
+      dirLightRef.current.color.lerp(isOtherSide ? otherSideKeyColor : warmKeyColor, alpha);
+      dirLightRef.current.intensity = isOtherSide ? 1.55 : 1.85;
     }
   });
 
