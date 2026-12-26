@@ -20,8 +20,7 @@ Done when: a clean clone compiles; a packaged Windows Development build launches
 character moves with both input types; build log and a capture are attached.
 
 ## 3. Dual Reality proof, networked from the start
-Greybox room, one puzzle that cannot be solved by changing colours: an action in one
-reality changes a route in the other.
+Greybox of the region and puzzle in `VERTICAL_SLICE.md`, using the rules in `Game/Core/`.
 
 Done when: solvable alone; solvable by 2 players on a listen server with identical
 state on both; a late joiner sees the current state; 3 people who have not seen it

@@ -12,7 +12,15 @@ first; original IP.
   not canon.
 - 2026-12-26: Tests use Node's built-in runner to avoid a new dependency.
 
+## Art direction (owner, 26 December 2026)
+Grounded, photorealistic, cinematic environments per the reference pack; a small polished
+region first; scalable performance; the Echo Realm physically distinct with gameplay
+consequences; deviations are documented in `ART_DIRECTION.md`.
+
+## Proposed, awaiting approval
+First region: lakeshore outpost, forest trail and watchtower (`VERTICAL_SLICE.md`).
+
 ## Open (not decided)
-Title, setting, cast, creatures, story; exact UE5 version; minimum PC specification;
+Title, town name (the references show "HAWTHORNE"), era, setting, cast, creatures, story; exact UE5 version; minimum PC specification;
 session provider; dedicated servers; budget, team and dates; whether this repository
 stays public.

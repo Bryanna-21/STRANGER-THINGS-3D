@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs';
 const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n').filter(Boolean);
 const problems = [];
 
-// 1. Franchise terms must not come back into the prototype.
+// 1. Franchise terms must not come back into the prototype or the game.
 const BANNED = /stranger[ _-]?things|hawkins|upside[ _-]?down|starcourt|demogorgon|vecna|mind[ _-]?flayer|hopper|byers|wheeler|melvald|\bcreel\b|subject eleven/i;
 for (const file of files) {
-  if (!file.startsWith('prototype-web/') || file.endsWith('package-lock.json')) continue;
+  if (!/^(prototype-web|Game)\//.test(file) || file.endsWith('package-lock.json')) continue;
   readFileSync(file, 'utf8')
     .split('\n')
     .forEach((line, i) => {
