@@ -11,7 +11,7 @@ export class CombatAudio {
   private muted = false;
   private lastPlayedAt: Partial<Record<CombatSoundCue, number>> = {};
 
-  constructor() {
+  public attach(): void {
     window.addEventListener('pointerdown', this.unlock, { passive: true });
     window.addEventListener('keydown', this.unlock, { passive: true });
   }

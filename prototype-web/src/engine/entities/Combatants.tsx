@@ -87,42 +87,17 @@ export function Combatants({
   const [janeBolts, setJaneBolts] = useState<ActiveBolt[]>([]);
   const [henryBolts, setHenryBolts] = useState<ActiveBolt[]>([]);
 
-  const phase = useGameStore((s) => s.phase);
   const tickCooldowns = useGameStore((s) => s.tickCooldowns);
   const triggerCooldown = useGameStore((s) => s.triggerCooldown);
   const applyDamage = useGameStore((s) => s.applyDamage);
   const setPhase = useGameStore((s) => s.setPhase);
 
+  // Each chapter start remounts this component (keyed by runId), so only the
+  // position refs owned by the parent need resetting.
   useEffect(() => {
-    if (phase === 'engagement') {
-      setJaneBolts([]);
-      setHenryBolts([]);
-      breachedRiftsRef.current.clear();
-      riftAlertedRef.current = false;
-      riftPulseTimersRef.current = RIFT_ZONES.map(() => 0);
-      for (let i = 0; i < riftRingRefs.current.length; i++) {
-        const ring = riftRingRefs.current[i];
-        if (ring) {
-          ring.visible = false;
-          ring.scale.set(1, 1, 1);
-        }
-      }
-      henryFireTimerRef.current = 1.2;
-      henryClockRef.current = 0;
-      henryXRef.current = 0;
-      henryZRef.current = -6;
-      leapCooldownRef.current = 0;
-      janePosRef.current.x = 0;
-      janePosRef.current.y = 1.2;
-      janePosRef.current.z = 6;
-      henryPosRef.current.x = 0;
-      henryPosRef.current.y = 1.2;
-      henryPosRef.current.z = -6;
-      janeBodyRef.current?.setTranslation({ x: 0, y: 1.2, z: 6 }, true);
-      janeBodyRef.current?.setLinvel({ x: 0, y: 0, z: 0 }, true);
-      henryBodyRef.current?.setNextKinematicTranslation({ x: 0, y: 1.2, z: -6 });
-    }
-  }, [phase, janePosRef, henryPosRef]);
+    Object.assign(janePosRef.current, { x: 0, y: 1.2, z: 6 });
+    Object.assign(henryPosRef.current, { x: 0, y: 1.2, z: -6 });
+  }, [janePosRef, henryPosRef]);
 
   const removeJaneBolt = useCallback((id: number) => {
     setJaneBolts((prev) => prev.filter((b) => b.id !== id));

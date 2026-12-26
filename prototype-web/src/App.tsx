@@ -15,7 +15,6 @@ import { CombatAudio } from './engine/systems/combatAudio';
 import { CombatHud } from './ui/hud/CombatHud';
 
 export function App() {
-  const level = useGameStore((s) => s.level);
   const [input] = useState(() => new InputController());
   const [audio] = useState(() => new CombatAudio());
   const janePosRef = useRef<LiveVec3>({ x: 0, y: 1.2, z: 6 });
@@ -23,7 +22,12 @@ export function App() {
   const shakeRef = useRef(0);
   const threatPointerRef = useRef<HTMLDivElement | null>(null);
 
+  const runId = useGameStore((s) => s.runId);
+  const isPaused = useGameStore((s) => s.isPaused);
+
   useEffect(() => {
+    input.attach();
+    audio.attach();
     return () => {
       input.dispose();
       audio.dispose();
@@ -83,11 +87,12 @@ export function App() {
 
         <ArenaLighting />
         <SporeField />
-        <InvestigationNodes key={level} janePosRef={janePosRef} />
+        <InvestigationNodes key={runId} janePosRef={janePosRef} />
 
-        <Physics gravity={[0, -9.81, 0]}>
+        <Physics gravity={[0, -9.81, 0]} paused={isPaused}>
           <HawkinsWorld />
           <Combatants
+            key={runId}
             input={input}
             janePosRef={janePosRef}
             henryPosRef={henryPosRef}

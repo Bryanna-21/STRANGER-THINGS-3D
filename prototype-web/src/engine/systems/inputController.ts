@@ -1,4 +1,4 @@
-import { useGameStore } from '../../store/gameStore';
+import { useGameStore } from '../../store/gameStore.ts';
 
 export type VirtualAbilityKey = 'telekinesis' | 'pulse' | 'ward' | 'leap';
 
@@ -36,7 +36,8 @@ export class InputController {
     primaryFirePressed: false,
   };
 
-  constructor() {
+  /** Call from an effect so that dispose() followed by a re-run re-subscribes. */
+  public attach(): void {
     window.addEventListener('keydown', this.handleKeyDown, { passive: true });
     window.addEventListener('keyup', this.handleKeyUp, { passive: true });
     window.addEventListener('blur', this.handleBlur);

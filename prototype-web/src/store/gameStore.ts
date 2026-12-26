@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { getMissionConfig } from '../game/missions';
+import { getMissionConfig } from '../game/missions.ts';
 
 export type CombatPhase = 'intro' | 'engagement' | 'overdrive' | 'victory' | 'defeat';
 export type InputMode = 'desktop' | 'mobile';
@@ -73,6 +73,8 @@ function writeSavedProgress(save: PersistedCampaignSave): void {
 
 export interface GameState {
   level: number;
+  /** Changes on every chapter start so per-run scene state is remounted. */
+  runId: number;
   maxLevel: number;
   upsideDown: boolean;
   dimensionShiftCooldown: number;
@@ -109,6 +111,7 @@ const level1Mission = getMissionConfig(1);
 
 export const useGameStore = create<GameState>((set, get) => ({
   level: 1,
+  runId: 0,
   maxLevel: MAX_LEVEL,
   upsideDown: false,
   dimensionShiftCooldown: 0,
@@ -200,6 +203,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const mission = getMissionConfig(clamped);
     set({
       level: clamped,
+      runId: state.runId + 1,
       upsideDown: clamped >= 5,
       dimensionShiftCooldown: 0,
       cluesCollected: 0,
@@ -213,6 +217,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   applyDamage: (target, amount) => {
+    const { isPaused, phase } = get();
+    if (isPaused || phase === 'victory' || phase === 'defeat') return;
     const cleanAmount = Math.max(0, amount);
     if (target === 'jane') {
       const nextHealth = Math.max(0, get().janeHealth - cleanAmount);
@@ -246,6 +252,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           });
           set({
             level: nextLevel,
+            runId: state.runId + 1,
             upsideDown: nextLevel >= 5 ? true : state.upsideDown,
             dimensionShiftCooldown: 0,
             cluesCollected: 0,
@@ -301,10 +308,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     }),
 
   resetMatch: () => {
+    const runId = get().runId + 1;
     const saved = loadSavedProgress();
     const m1 = getMissionConfig(1);
     set({
       level: 1,
+      runId,
       maxLevel: MAX_LEVEL,
       upsideDown: false,
       dimensionShiftCooldown: 0,

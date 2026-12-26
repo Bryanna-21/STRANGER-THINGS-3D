@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, type RapierRigidBody } from '@react-three/rapier';
+import { useGameStore } from '../../store/gameStore';
 
 interface HenryBoltProps {
   id: number;
@@ -26,7 +27,7 @@ export function HenryBolt({
   }, [velocity]);
 
   useFrame((_, delta) => {
-    if (resolvedRef.current) return;
+    if (resolvedRef.current || useGameStore.getState().isPaused) return;
     ageRef.current += Math.min(delta, 0.05);
     if (ageRef.current >= 2.6) {
       resolvedRef.current = true;
