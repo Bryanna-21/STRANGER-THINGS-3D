@@ -1,32 +1,33 @@
-# React + TypeScript + Vite
+# Untitled supernatural adventure (working repository)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The repository name is a legacy working identifier. The game is intended to be an
+original IP and has no title yet. It is not affiliated with or licensed by any franchise.
 
-Currently, two official plugins are available:
+## What is here today
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Path | What it is |
+|---|---|
+| `prototype-web/` | A browser prototype (React, Three.js, Rapier). A design reference, not the production game. |
+| `Documentation/` | Audit, roadmap, technical architecture, asset provenance, decisions. |
+| `tools/` | Repository checks used by CI. |
 
-## React Compiler
+There is **no Unreal Engine project yet**. Unreal Engine 5 is the intended production
+engine. Multiplayer is not implemented.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run the prototype
 
-## Expanding the Oxlint configuration
+Requires Node.js 22.18 or newer.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+cd prototype-web
+npm ci
+npm run dev      # development server
+npm test         # logic tests
+npm run lint
+npm run build    # production build in prototype-web/dist
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Controls: WASD/arrows move, Space leap, Q bolt, E pulse, Shift ward, R switch reality,
+Esc menu.
+
+No project licence has been granted. All rights reserved by the owner pending IP review.
