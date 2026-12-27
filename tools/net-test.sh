@@ -27,7 +27,7 @@ trap stop_all EXIT
 
 expect() { # name, pattern, description
   local end=$((SECONDS + LIMIT))
-  until grep -qE "$2" "$LOGS/$1.log" 2>/dev/null; do
+  until grep -aqE "$2" "$LOGS/$1.log" 2>/dev/null; do
     # After the first failure, do not wait the full limit for the rest.
     if [ "$SECONDS" -ge "$end" ]; then echo "FAIL: $3"; FAILED=1; LIMIT=5; return 1; fi
     sleep 1
@@ -47,8 +47,14 @@ expect host "SPIKE: action 1 done, flags=3" "server accepted the Waking-side act
 for n in host operator follower1 follower2; do expect $n "SPIKE: bot .* flags=3 complete=1 " "$n received completion"; done
 start fifth 127.0.0.1 -SpikeBot=observer
 expect host "SPIKE: rejected a join, session full" "server refused a fifth player"
+expect fifth "Session is full" "fifth player was told why"
 sleep 5
-if grep -q "SPIKE: bot " "$LOGS/fifth.log"; then echo "FAIL: fifth player got a character"; FAILED=1; else echo "PASS: fifth player got no character"; fi
+# A refused client falls back to its own local game, so it has a character there.
+# What must never happen is that it shares a world with anyone.
+if grep -aqE "SPIKE: bot .* seen=([2-9]|[1-9][0-9]) " "$LOGS/fifth.log"; then echo "FAIL: fifth player joined the session"; FAILED=1; else echo "PASS: fifth player never joined the session"; fi
+echo "::group::fifth player connection log"
+grep -aE "SPIKE:|LogNet|LoadMap|[Ff]ull|Failure" "$LOGS/fifth.log" | head -80
+echo "::endgroup::"
 stop_all
 
 echo "== Phase 2: restart from save"
@@ -60,7 +66,7 @@ stop_all
 
 for f in "$LOGS"/*.log; do
   echo "::group::$(basename "$f")"
-  grep -E "SPIKE:|Fatal|Error:|[Ss]ession is full" "$f" | tail -60
+  grep -aE "SPIKE:|Fatal|Error:|[Ss]ession is full" "$f" | tail -60
   [ "$FAILED" -ne 0 ] && tail -40 "$f"
   echo "::endgroup::"
 done
