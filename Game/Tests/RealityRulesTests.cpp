@@ -64,7 +64,9 @@ int main() {
     // Every action is required.
     for (size_t i = 0; i < level.actions.size(); ++i) {
         Level without = level;
-        without.actions.erase(without.actions.begin() + i);
+        without.actions.clear();
+        for (size_t j = 0; j < level.actions.size(); ++j)
+            if (j != i) without.actions.push_back(level.actions[j]);
         CHECK(!solvable(without, solo));
     }
 
