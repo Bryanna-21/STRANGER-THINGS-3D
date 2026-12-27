@@ -1,5 +1,7 @@
 name: Reality rules
 
+# Proves that the engine-independent rules compile with each platform's compiler.
+# It does not show that the game supports any platform.
 on:
   pull_request:
   push:
@@ -10,8 +12,33 @@ permissions:
 
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: c++ -std=c++17 -Wall -Wextra -Werror -O2 Game/Tests/RealityRulesTests.cpp -o reality_tests
+      - run: ./reality_tests
+
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cl /nologo /std:c++17 /W4 /WX /EHsc /O2 Game\Tests\RealityRulesTests.cpp /Fe:reality_tests.exe && reality_tests.exe
+
+  compile-android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: g++ -std=c++17 -Wall -Wextra -Werror Game/Tests/RealityRulesTests.cpp -o reality_tests
-      - run: ./reality_tests
+      - run: '"$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ -std=c++17 -Wall -Wextra -Werror Game/Tests/RealityRulesTests.cpp -o reality_tests_android'
+
+  compile-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -std=c++17 -Wall -Wextra -Werror -c Game/Tests/RealityRulesTests.cpp -o reality_tests_ios.o

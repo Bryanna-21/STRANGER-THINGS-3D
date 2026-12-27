@@ -64,14 +64,34 @@ int main() {
     // Every action is required.
     for (size_t i = 0; i < level.actions.size(); ++i) {
         Level without = level;
-        without.actions.erase(without.actions.begin() + i);
+        without.actions.clear();
+        for (size_t j = 0; j < level.actions.size(); ++j)
+            if (j != i) without.actions.push_back(level.actions[j]);
         CHECK(!solvable(without, solo));
     }
 
-    // No soft-locks: the goal stays reachable from every reachable state.
-    for (const State& start : {solo, duo})
-        for (const State& s : reachable(level, start))
-            CHECK(solvable(level, s));
+    // No soft-locks with 1 to 4 players: every reachable state can still reach the goal.
+    for (int count = 1; count <= 4; ++count) {
+        const State start{std::vector<Player>(count, {Shore, Waking}), 0};
+        const std::vector<State> all = reachable(level, start);
+        std::map<std::vector<int>, int> index;
+        for (size_t i = 0; i < all.size(); ++i) index[key(all[i])] = int(i);
+
+        // Walk the transitions backwards from every goal state.
+        std::vector<std::vector<int>> parents(all.size());
+        std::vector<int> queue;
+        std::vector<bool> canFinish(all.size(), false);
+        for (size_t i = 0; i < all.size(); ++i) {
+            for (const State& n : successors(level, all[i], true)) parents[index.at(key(n))].push_back(int(i));
+            if (allAtTop(all[i])) { canFinish[i] = true; queue.push_back(int(i)); }
+        }
+        CHECK(!queue.empty());
+        for (size_t i = 0; i < queue.size(); ++i)
+            for (int p : parents[queue[i]])
+                if (!canFinish[p]) { canFinish[p] = true; queue.push_back(p); }
+        CHECK(queue.size() == all.size());
+        std::printf("%d player(s): %zu states, %zu can finish\n", count, all.size(), queue.size());
+    }
 
     // The flood is refused while a partner stands on the Echo lakebed.
     State s{{{SluiceHouse, Waking}, {Lakebed, Echo}}, RootsCut};
@@ -85,6 +105,6 @@ int main() {
     CHECK(!shift(level, top, 0));
 
     if (failures) return 1;
-    std::printf("reality rules: all checks passed (%zu two-player states searched)\n", reachable(level, duo).size());
+    std::printf("reality rules: all checks passed\n");
     return 0;
 }

@@ -1,5 +1,10 @@
 # Technical architecture (proposed, not implemented)
 
+## Platforms
+One codebase for desktop, mobile and later consoles. Platform differences live in device
+profiles, input mappings and service interfaces, not in gameplay code. See
+`PLATFORMS.md`, `NETWORKING.md` and `RISKS.md`.
+
 ## Project layout
 The Unreal project goes in `Game/` beside `prototype-web/`, with one primary C++
 module to start. Folders by feature: `Character/`, `Interaction/`, `Reality/`,
@@ -16,17 +21,14 @@ module to start. Folders by feature: `Character/`, `Interaction/`, `Reality/`,
   partners can act on each other's side; validate this by playtest.
 
 ## Multiplayer
-Listen server, server authoritative, no PvP. Clients send intent; the server decides
-damage, interactions, puzzle state and mission progress. State lives in replicated
-properties so that late joiners receive it. Decide before persistence work: shared or
-per-player progression, and what happens when the host leaves.
+Server authoritative, cross-platform, no PvP. See `NETWORKING.md`.
 
 ## Input, UI, save
-Enhanced Input (keyboard/mouse and gamepad), UMG, versioned `SaveGame` with migration.
+Enhanced Input (keyboard/mouse, gamepad and touch, remappable), UMG, versioned `SaveGame` with migration.
 
 ## Testing
 Unreal Automation tests for rules (reality state, damage, save migration); functional
 test maps for interactions; manual and automated sessions with 1, 2 and 4 players.
 GitHub's hosted runners have no Unreal install, so engine builds need a licensed
-Windows machine (the owner's PC or a self-hosted runner). Until then CI covers the
-web prototype and repository checks only.
+machine (a Windows PC, and a Mac for Apple targets). Until then CI covers the web
+prototype, repository checks and compiling the engine-independent rules.
