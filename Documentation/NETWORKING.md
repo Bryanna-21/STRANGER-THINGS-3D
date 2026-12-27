@@ -1,4 +1,7 @@
-# Cross-platform multiplayer (design, not implemented)
+# Cross-platform multiplayer (design)
+
+The spike implements a small part of this over a local network. See `SPIKE_EVIDENCE.md`
+for what has been run.
 
 One to four players, co-op only. The same build protocol on every platform; clients
 with different protocol versions are refused with a clear message.

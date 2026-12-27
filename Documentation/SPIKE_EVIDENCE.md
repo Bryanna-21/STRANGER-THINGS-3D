@@ -32,7 +32,8 @@ device. Devices available: one Windows PC (i5-1135G7, Iris Xe;
 
 ## Known gaps in the spike code
 - Reality switch waits for the server (no client prediction); expect a delay when joined.
-- No reconnect handling, host migration or dedicated server target yet.
+- Reconnect works only while the host keeps running; no host migration or dedicated server
+  target yet. The reconnect key is not authentication.
 - Join by IP from the console only; no invites or internet play.
 - Touch controls, look direction and gamepad axes are unverified.
 
@@ -77,3 +78,17 @@ Found: a refused player is dropped into a solo game with no on-screen message.
 
 Not covered: Windows, Android, rendering, controls, separate machines, latency or packet
 loss, reconnect, host leaving, performance.
+
+### 27 December 2026: join messages, reconnect, host loss, lag
+Pull request #7, commit f5424bf, same setup as above. All earlier checks passed again, plus:
+- A refused player and a player whose host disappeared are given the reason (checked in the
+  log; the on-screen text has not been seen, because nothing is rendered).
+- With 100 ms added each way and 2% packet loss, four players finished the region. One run;
+  the two reality switches took 267 ms and 934 ms from request to effect.
+- A killed player rejoined a full session before timing out, replaced the dead connection
+  and was restored to the same place in the Echo Realm.
+- After the host was killed, the client timed out (20 s), recovered the session's progress
+  into a local game, and its own save was not written.
+
+Not covered: hosting again and others joining after host loss, a clean host exit, phones
+being backgrounded, switching networks, separate machines.
