@@ -1,5 +1,7 @@
 #include "SpikeFramework.h"
 #include "SpikeCharacter.h"
+#include "SpikeSession.h"
+#include "GameFramework/GameSession.h"
 #include "SpikeWorld.h"
 #include "Engine/Canvas.h"
 #include "EngineUtils.h"
@@ -7,11 +9,8 @@
 #include "HAL/PlatformMisc.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
-#include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostLayout.h"
-#include "SaveFormat.h"
 
 static constexpr int32 MaxPlayers = 4;
 
@@ -22,6 +21,8 @@ void ASpikeGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
     DOREPLIFETIME(ASpikeGameState, bComplete);
 }
 
+void ASpikeGameState::OnRep_Flags() { SpikeSave::Write(SpikeSave::SessionPath(), Flags); }
+
 ASpikeGameMode::ASpikeGameMode()
 {
     PrimaryActorTick.bCanEverTick = true;
@@ -31,19 +32,19 @@ ASpikeGameMode::ASpikeGameMode()
     HUDClass = ASpikeHUD::StaticClass();
 }
 
-FString ASpikeGameMode::SavePath() const { return FPaths::ProjectSavedDir() / TEXT("spike.sav"); }
-
 // Loads any existing save, so any device holding the file can re-host the session.
-// Add ?fresh to the map URL to ignore it.
+// Add ?fresh to the map URL to ignore it. After losing a host, the copy of that
+// session is loaded instead, and saving continues there.
 void ASpikeGameMode::StartPlay()
 {
-    FString Text;
-    uint32_t Flags = 0;
-    if (!UGameplayStatics::HasOption(OptionsString, TEXT("fresh")) && FFileHelper::LoadFileToString(Text, *SavePath()))
+    const USpikeGameInstance* Instance = GetGameInstance<USpikeGameInstance>();
+    bHostingRecovered = Instance && Instance->bRecoverSession;
+    uint32 Flags = 0;
+    if (!UGameplayStatics::HasOption(OptionsString, TEXT("fresh")) &&
+        SpikeSave::Load(bHostingRecovered ? SpikeSave::SessionPath() : SpikeSave::OwnPath(), Flags))
     {
-        const bool bOk = outpost::readSave(std::string(TCHAR_TO_UTF8(*Text)), Flags);
-        UE_LOG(LogTemp, Display, TEXT("SPIKE: save load %s, flags=%u"), bOk ? TEXT("ok") : TEXT("rejected"), Flags);
-        if (bOk) GetGameState<ASpikeGameState>()->Flags = Flags;
+        GetGameState<ASpikeGameState>()->Flags = Flags;
+        if (bHostingRecovered) UE_LOG(LogTemp, Display, TEXT("SPIKE: recovered session, flags=%u"), Flags);
     }
     GetWorld()->SpawnActor<ASpikeWorld>();
     Super::StartPlay();
@@ -51,24 +52,66 @@ void ASpikeGameMode::StartPlay()
 
 void ASpikeGameMode::Save() const
 {
-    const std::string Text = outpost::writeSave(GetGameState<ASpikeGameState>()->Flags);
-    FFileHelper::SaveStringToFile(FString(UTF8_TO_TCHAR(Text.c_str())), *SavePath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    SpikeSave::Write(bHostingRecovered ? SpikeSave::SessionPath() : SpikeSave::OwnPath(), GetGameState<ASpikeGameState>()->Flags);
+}
+
+ASpikePlayerController* ASpikeGameMode::FindByKey(const FString& Key, const APlayerController* Ignore) const
+{
+    if (Key.IsEmpty()) return nullptr;
+    for (TActorIterator<ASpikePlayerController> It(GetWorld()); It; ++It)
+        if (*It != Ignore && It->PlayerKey == Key) return *It;
+    return nullptr;
 }
 
 void ASpikeGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
 {
     Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
-    if (ErrorMessage.IsEmpty() && GetNumPlayers() >= MaxPlayers)
+    // A returning player whose old connection has not timed out yet still holds a place.
+    const int32 Stale = FindByKey(UGameplayStatics::ParseOption(Options, TEXT("PlayerKey")), nullptr) ? 1 : 0;
+    if (ErrorMessage.IsEmpty() && GetNumPlayers() - Stale >= MaxPlayers)
     {
         ErrorMessage = TEXT("Session is full (4 players).");
         UE_LOG(LogTemp, Display, TEXT("SPIKE: rejected a join, session full"));
     }
 }
 
+FString ASpikeGameMode::InitNewPlayer(APlayerController* NewPlayerController, const FUniqueNetIdRepl& UniqueId, const FString& Options, const FString& Portal)
+{
+    const FString Key = UGameplayStatics::ParseOption(Options, TEXT("PlayerKey"));
+    if (ASpikePlayerController* Old = FindByKey(Key, NewPlayerController))
+    {
+        RememberPlayers();
+        Old->PlayerKey.Empty();
+        UE_LOG(LogTemp, Display, TEXT("SPIKE: replaced a stale connection"));
+        if (GameSession) GameSession->KickPlayer(Old, FText::FromString(TEXT("You joined again from the same device.")));
+    }
+    if (ASpikePlayerController* Controller = Cast<ASpikePlayerController>(NewPlayerController)) Controller->PlayerKey = Key;
+    return Super::InitNewPlayer(NewPlayerController, UniqueId, Options, Portal);
+}
+
 void ASpikeGameMode::RestartPlayer(AController* Player)
 {
+    const ASpikePlayerController* Controller = Cast<ASpikePlayerController>(Player);
+    const FRemembered* Before = Controller ? Remembered.Find(Controller->PlayerKey) : nullptr;
+    // The world may have changed since they left, so check the old spot is still clear.
+    if (Before && !outpost::blocked(Before->Location.X, Before->Location.Y,
+            Before->bEcho ? reality::Echo : reality::Waking, GetGameState<ASpikeGameState>()->Flags))
+    {
+        const FRemembered Restore = *Before;
+        RestartPlayerAtTransform(Player, FTransform(Restore.Location));
+        if (ASpikeCharacter* Character = Cast<ASpikeCharacter>(Player->GetPawn())) Character->RestoreReality(Restore.bEcho);
+        UE_LOG(LogTemp, Display, TEXT("SPIKE: restored a returning player"));
+        return;
+    }
     const float Offset = 120.f * (GetNumPlayers() % MaxPlayers) - 180.f;
     RestartPlayerAtTransform(Player, FTransform(FVector(0.f, Offset, 120.f)));
+}
+
+void ASpikeGameMode::RememberPlayers()
+{
+    for (TActorIterator<ASpikePlayerController> It(GetWorld()); It; ++It)
+        if (const ASpikeCharacter* C = Cast<ASpikeCharacter>(It->GetPawn()))
+            if (!It->PlayerKey.IsEmpty()) Remembered.Add(It->PlayerKey, {C->GetActorLocation(), C->IsInEcho()});
 }
 
 TArray<ASpikeCharacter*> ASpikeGameMode::Characters() const
@@ -125,6 +168,7 @@ void ASpikeGameMode::TryInteract(ASpikeCharacter* Who)
 void ASpikeGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    RememberPlayers();
     const TArray<ASpikeCharacter*> All = Characters();
     ASpikeGameState* State = GetGameState<ASpikeGameState>();
     if (State->bComplete || All.IsEmpty()) return;
@@ -168,6 +212,9 @@ void ASpikeHUD::Button(const FName Name, const FString& Label, float X, float Y)
 void ASpikeHUD::DrawHUD()
 {
     Super::DrawHUD();
+    const USpikeGameInstance* Instance = GetGameInstance<USpikeGameInstance>();
+    if (Canvas && Instance && !Instance->Notice.IsEmpty() && GetNetMode() == NM_Standalone)
+        DrawText(Instance->Notice, FLinearColor(1.f, 0.8f, 0.2f), 30.f, 170.f, nullptr, 1.5f);
     const ASpikeCharacter* C = Cast<ASpikeCharacter>(GetOwningPawn());
     const ASpikeGameState* State = GetWorld()->GetGameState<ASpikeGameState>();
     if (!C || !State || !Canvas) return;
