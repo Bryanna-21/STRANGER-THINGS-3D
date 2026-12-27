@@ -18,4 +18,4 @@
 | R14 | Setting still resembles an existing franchise | Medium | High | Original story work; IP review |
 | R15 | Public repository exposes design and risk notes | Certain | Medium | Owner decides on visibility |
 | R16 | Dev PC (integrated graphics; RAM, disk unknown) is below Epic's recommended 32 GB RAM and 8 GB graphics memory | High | High | Run the PC check; keep the spike minimal; low editor settings |
-| R17 | Unreal spike code has never been compiled | Certain | Medium | First build on the dev PC; fix errors before anything else |
+| R17 | Spike has compiled and run only on Linux, headless | Certain | Medium | Build and play on the dev PC; keep the CI network test passing |

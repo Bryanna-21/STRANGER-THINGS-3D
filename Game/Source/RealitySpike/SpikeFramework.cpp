@@ -58,7 +58,11 @@ void ASpikeGameMode::Save() const
 void ASpikeGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
 {
     Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
-    if (ErrorMessage.IsEmpty() && GetNumPlayers() >= MaxPlayers) ErrorMessage = TEXT("Session is full (4 players).");
+    if (ErrorMessage.IsEmpty() && GetNumPlayers() >= MaxPlayers)
+    {
+        ErrorMessage = TEXT("Session is full (4 players).");
+        UE_LOG(LogTemp, Display, TEXT("SPIKE: rejected a join, session full"));
+    }
 }
 
 void ASpikeGameMode::RestartPlayer(AController* Player)
@@ -139,6 +143,7 @@ ASpikePlayerController::ASpikePlayerController()
 void ASpikePlayerController::PlayerTick(float DeltaSeconds)
 {
     Super::PlayerTick(DeltaSeconds);
+    Bot.Tick(*this, DeltaSeconds);
     const double Now = FApp::GetCurrentTime();
     if (WindowStart == 0.0) WindowStart = Now;
     FrameMs.Add(float(FApp::GetDeltaTime() * 1000.0));
