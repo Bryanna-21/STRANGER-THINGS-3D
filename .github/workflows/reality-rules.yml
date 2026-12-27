@@ -23,6 +23,11 @@ jobs:
       - run: ./reality_tests
       - run: c++ -std=c++17 -Wall -Wextra -Werror -O2 Game/Tests/SpikeCoreTests.cpp -o spike_tests
       - run: ./spike_tests
+      # iOS compile only. It shares the macOS job because hosted Apple runners are scarce.
+      - if: runner.os == 'macOS'
+        run: xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -std=c++17 -Wall -Wextra -Werror -c Game/Tests/RealityRulesTests.cpp -o reality_tests_ios.o
+      - if: runner.os == 'macOS'
+        run: xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -std=c++17 -Wall -Wextra -Werror -c Game/Tests/SpikeCoreTests.cpp -o spike_ios.o
 
   test-windows:
     runs-on: windows-latest
@@ -59,10 +64,3 @@ jobs:
       - uses: actions/checkout@v7
       - run: '"$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ -std=c++17 -Wall -Wextra -Werror Game/Tests/RealityRulesTests.cpp -o reality_tests_android'
       - run: '"$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ -std=c++17 -Wall -Wextra -Werror -c Game/Tests/SpikeCoreTests.cpp -o spike_android.o'
-
-  compile-ios:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -std=c++17 -Wall -Wextra -Werror -c Game/Tests/RealityRulesTests.cpp -o reality_tests_ios.o
-      - run: xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -std=c++17 -Wall -Wextra -Werror -c Game/Tests/SpikeCoreTests.cpp -o spike_ios.o
