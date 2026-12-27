@@ -34,11 +34,24 @@ jobs:
           cl /nologo /std:c++17 /W4 /WX /EHsc /O2 Game\Tests\RealityRulesTests.cpp /Fe:reality_tests.exe && reality_tests.exe || exit /b 1
           cl /nologo /std:c++17 /W4 /WX /EHsc /O2 Game\Tests\SpikeCoreTests.cpp /Fe:spike_tests.exe && spike_tests.exe
       - run: powershell -ExecutionPolicy Bypass -File tools\Check-DevPC.ps1
-      - shell: powershell
+      - name: Check the PC scripts against a stand-in engine
+        shell: powershell
         run: |
-          $errors = $null
-          [System.Management.Automation.Language.Parser]::ParseFile("$PWD\tools\Package.ps1", [ref]$null, [ref]$errors) | Out-Null
-          if ($errors) { $errors; exit 1 }
+          foreach ($script in "Package.ps1", "Play.ps1") {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile("$PWD\tools\$script", [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $errors; exit 1 }
+          }
+          $fake = "$env:RUNNER_TEMP\UE\Engine\Build\BatchFiles"
+          New-Item -ItemType Directory -Force $fake | Out-Null
+          Set-Content "$fake\RunUAT.bat" "@echo ARGS %*`r`n@echo sample error line`r`n@exit /b 3"
+          $output = powershell -ExecutionPolicy Bypass -File tools\Package.ps1 -UnrealRoot "$env:RUNNER_TEMP\UE" -Jobs 2 | Out-String
+          $code = $LASTEXITCODE
+          $output
+          if ($code -ne 3 -or $output -notmatch "MaxParallelActions=2" -or $output -notmatch "First error lines") { exit 1 }
+          powershell -ExecutionPolicy Bypass -File tools\Play.ps1
+          if ($LASTEXITCODE -ne 1) { exit 1 }
+          exit 0
 
   compile-android:
     runs-on: ubuntu-latest
