@@ -16,7 +16,7 @@ Targets: desktop and mobile as equals (`Documentation/PLATFORMS.md`). None is su
 yet. The Unreal spike **packages and passes a headless 4-player test on Linux**, but has not
 been built for Windows or Android or played on a device; see
 `Documentation/SPIKE_EVIDENCE.md`. Unreal Engine 5 is the intended production
-engine. Multiplayer is not implemented.
+engine. Multiplayer exists only as the spike's basic local-network session.
 
 ## Test the Dual Reality rules
 
