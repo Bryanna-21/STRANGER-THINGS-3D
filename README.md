@@ -8,12 +8,13 @@ original IP and has no title yet. It is not affiliated with or licensed by any f
 | Path | What it is |
 |---|---|
 | `prototype-web/` | A browser prototype (React, Three.js, Rapier). A design reference, not the production game. |
-| `Game/` | Unreal 5.9 spike project (never compiled) and engine-independent C++ rules with tests. |
+| `Game/` | Unreal 5.9 spike project (compiled and tested headless on Linux only) and engine-independent C++ rules with tests. |
 | `Documentation/` | Audit, roadmap, technical architecture, asset provenance, decisions. |
 | `tools/` | Repository checks used by CI. |
 
 Targets: desktop and mobile as equals (`Documentation/PLATFORMS.md`). None is supported
-yet. The Unreal spike has **not been compiled or packaged**; see
+yet. The Unreal spike **packages and passes a headless 4-player test on Linux**, but has not
+been built for Windows or Android or played on a device; see
 `Documentation/SPIKE_EVIDENCE.md`. Unreal Engine 5 is the intended production
 engine. Multiplayer is not implemented.
 

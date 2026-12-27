@@ -15,16 +15,18 @@ Emulators and editor previews are recorded as **simulated**, never as device tes
 | Area | Windows | Android | iOS/iPadOS | macOS | Linux |
 |---|---|---|---|---|---|
 | Rules, layout, save format | Logic tested (CI) | Compiled only (CI, arm64) | Compiled only (CI, arm64) | Logic tested (CI) | Logic tested (CI) |
-| Unreal project | Written | Written | Written, no packaging route | Not started | Not started |
+| Unreal project | Written | Written | Written, no packaging route | Not started | Packaged (CI) |
 | Movement: keyboard/mouse | Written | n/a | n/a | - | - |
 | Movement: gamepad | Written | Written | Written | - | - |
 | Movement: touch | - | Written | Written | - | - |
-| Dual Reality in engine | Written | Written | Written | - | - |
-| Save load across platforms | Written | Written | Written | - | - |
-| 2 and 4 player session | Written (LAN only) | Written | Written | - | - |
-| Performance and memory | Not measured | Not measured | Not measured | - | - |
+| Dual Reality in engine | Written | Written | Written | - | Run headless (CI) |
+| Save load across platforms | Written | Written | Written | - | Reload on same machine (CI) |
+| 2 and 4 player session | Written (LAN only) | Written | Written | - | Run headless, one machine (CI) |
+| Performance and memory | Not measured | Not measured | Not measured | - | Not measured |
 
-Nothing in Unreal has been compiled. Devices available: one Windows PC (i5-1135G7, Iris Xe;
+"Headless" means no rendering and no input devices: a test bot drives the characters.
+Nothing has been built for Windows or Android, and nothing has run on a physical player
+device. Devices available: one Windows PC (i5-1135G7, Iris Xe;
 7.7 GB RAM, 158 GB free, Windows 11 Pro; no Visual Studio, Unreal or Android SDK on
 27 December). No Mac, iPhone, iPad or Android device confirmed.
 
@@ -36,8 +38,8 @@ Nothing in Unreal has been compiled. Devices available: one Windows PC (i5-1135G
 
 ## What runs where
 - **GitHub:** rule, layout and save tests on every pull request. "Unreal compile (Linux)"
-  is started by hand (Actions tab) once the `GHCR_TOKEN` secret exists; whether the engine
-  image fits on a hosted runner is untested.
+  compiles, packages and runs the network test (`tools/net-test.sh`) on pull requests that
+  touch `Game/`, or by hand from the Actions tab. It needs the `GHCR_TOKEN` secret.
 - **Windows PC:** the Windows build, playing, controls, networking and performance.
 
 ## Steps on the Windows PC
@@ -56,4 +58,22 @@ Attach for each result: log file, device model, OS, build configuration and a ca
 The log records `SPIKE: perf` lines every 30 seconds.
 
 ## Results
-None yet.
+
+### 27 December 2026: first compile
+Unreal 5.9 Linux container, GitHub-hosted runner. Game target compiled and linked
+(`Result: Succeeded`), Actions run 52080254192 on `main` at f1907df.
+
+### 27 December 2026: packaged, 4-player network and save test
+Actions run 52140546411, commit 412f6cd. Linux Development package, all processes on one
+runner over loopback, no rendering. Passed:
+- Host and three clients each saw four players.
+- The server accepted the Echo-side and Waking-side actions from a client, and all four
+  machines received the completion state.
+- All followers walked the route to the tower top, including the Waking ramp.
+- A fifth player was refused with "Session is full (4 players)." and never joined.
+- A restarted host loaded the save, and a joining client received the saved progress.
+
+Found: a refused player is dropped into a solo game with no on-screen message.
+
+Not covered: Windows, Android, rendering, controls, separate machines, latency or packet
+loss, reconnect, host leaving, performance.
