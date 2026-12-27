@@ -7,7 +7,7 @@ first-class targets; mobile gets the full campaign and four-player co-op; one co
 Engine facts below were checked against Epic's documentation on 27 December 2026 for
 Unreal 5.9 (released 10 December). Re-check them when the version is pinned.
 
-Proposed engine pin: latest 5.9 patch, falling back to 5.8 if the spike finds a blocker.
+Engine (approved): latest 5.9 patch; 5.8 only for a demonstrated compatibility blocker.
 
 ## Compatibility matrix
 
@@ -59,8 +59,9 @@ Mobile: 30-minute session with no sustained drop below target; record surface
 temperature and throttling; battery drain under 25% per hour.
 
 **Size:** Apple limits an iOS app to 4 GB uncompressed. Budget the slice at 1.5 GB or
-less. The full campaign will need downloadable content (Background Assets on Apple, Play
-Asset Delivery on Android) or very tight assets; decide after measuring the slice.
+less. Investigate texture and audio compression, packaging options and platform
+downloadable-content mechanisms before deciding whether the full campaign needs downloads
+after install.
 
 Revise every number after the first device measurements.
 

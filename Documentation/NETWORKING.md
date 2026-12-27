@@ -36,7 +36,8 @@ has no built-in host migration.
 | Player-hosted, resume from checkpoint | No running cost | Host loss interrupts everyone |
 | Dedicated servers | Stable on any device | Ongoing cost against a one-time price |
 
-Proposed: player-hosted for the spike; prefer a desktop or plugged-in host; save world
+Approved for the spike only: player-hosted. The permanent choice is open; keep server code
+free of player-host assumptions. For the spike: prefer a desktop or plugged-in host; save world
 state at every change so any player can re-host. Revisit after test data.
 
 ## Progression

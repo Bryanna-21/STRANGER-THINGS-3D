@@ -22,9 +22,13 @@ Desktop and mobile are equal first-class targets; mobile gets the full campaign,
 mechanics and four-player cross-platform co-op; touch and controller; one codebase;
 Linux, macOS, consoles and handheld PCs planned subject to validation and access.
 
+## Approved by the owner, 27 December 2026
+Unreal 5.9 (5.8 only for a demonstrated blocker); mobile-first art without a lesser mobile
+game; player hosting for the spike only; budgets as provisional targets; asset budget
+zero. Full text: `PROJECT_INSTRUCTIONS.md`. Do not assume campaign downloads are needed for
+iOS: investigate compression and packaging first.
+
 ## Proposed, awaiting approval
-Unreal 5.9 (fallback 5.8); author content for the mobile renderer first; player-hosted
-co-op for the spike; budgets in `PLATFORMS.md`.
 First region: lakeshore outpost, forest trail and watchtower (`VERTICAL_SLICE.md`).
 
 ## Open (not decided)

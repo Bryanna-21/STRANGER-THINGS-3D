@@ -8,12 +8,13 @@ original IP and has no title yet. It is not affiliated with or licensed by any f
 | Path | What it is |
 |---|---|
 | `prototype-web/` | A browser prototype (React, Three.js, Rapier). A design reference, not the production game. |
-| `Game/` | Engine-independent C++ rules for the Dual Reality puzzle, with tests. |
+| `Game/` | Unreal 5.9 spike project (never compiled) and engine-independent C++ rules with tests. |
 | `Documentation/` | Audit, roadmap, technical architecture, asset provenance, decisions. |
 | `tools/` | Repository checks used by CI. |
 
 Targets: desktop and mobile as equals (`Documentation/PLATFORMS.md`). None is supported
-yet. There is **no Unreal Engine project yet**. Unreal Engine 5 is the intended production
+yet. The Unreal spike has **not been compiled or packaged**; see
+`Documentation/SPIKE_EVIDENCE.md`. Unreal Engine 5 is the intended production
 engine. Multiplayer is not implemented.
 
 ## Test the Dual Reality rules

@@ -21,6 +21,8 @@ jobs:
       - uses: actions/checkout@v7
       - run: c++ -std=c++17 -Wall -Wextra -Werror -O2 Game/Tests/RealityRulesTests.cpp -o reality_tests
       - run: ./reality_tests
+      - run: c++ -std=c++17 -Wall -Wextra -Werror -O2 Game/Tests/SpikeCoreTests.cpp -o spike_tests
+      - run: ./spike_tests
 
   test-windows:
     runs-on: windows-latest
@@ -29,16 +31,25 @@ jobs:
       - shell: cmd
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
-          cl /nologo /std:c++17 /W4 /WX /EHsc /O2 Game\Tests\RealityRulesTests.cpp /Fe:reality_tests.exe && reality_tests.exe
+          cl /nologo /std:c++17 /W4 /WX /EHsc /O2 Game\Tests\RealityRulesTests.cpp /Fe:reality_tests.exe && reality_tests.exe || exit /b 1
+          cl /nologo /std:c++17 /W4 /WX /EHsc /O2 Game\Tests\SpikeCoreTests.cpp /Fe:spike_tests.exe && spike_tests.exe
+      - run: powershell -ExecutionPolicy Bypass -File tools\Check-DevPC.ps1
+      - shell: powershell
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD\tools\Package.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors; exit 1 }
 
   compile-android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - run: '"$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ -std=c++17 -Wall -Wextra -Werror Game/Tests/RealityRulesTests.cpp -o reality_tests_android'
+      - run: '"$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ -std=c++17 -Wall -Wextra -Werror -c Game/Tests/SpikeCoreTests.cpp -o spike_android.o'
 
   compile-ios:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
       - run: xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -std=c++17 -Wall -Wextra -Werror -c Game/Tests/RealityRulesTests.cpp -o reality_tests_ios.o
+      - run: xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=17.0 -std=c++17 -Wall -Wextra -Werror -c Game/Tests/SpikeCoreTests.cpp -o spike_ios.o
