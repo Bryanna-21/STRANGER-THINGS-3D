@@ -1,25 +1,32 @@
 name: Unreal compile (Linux)
 
-# Compiles the Game target inside Epic's Linux container. It finds C++ errors;
-# it does not build the Windows game or test anything.
+# Compiles, packages and runs a headless multiplayer test inside Epic's Linux
+# container. It does not build the Windows or Android game, render anything,
+# or measure performance. Packaged binaries are never uploaded.
 # Needs the repository secret GHCR_TOKEN (classic token, read:packages only) from a
-# GitHub account linked to Epic Games. Started by hand only.
+# GitHub account linked to Epic Games. Pull requests from forks are skipped.
 on:
   workflow_dispatch:
     inputs:
       image_tag:
         description: Tag of ghcr.io/epicgames/unreal-engine
         default: dev-slim-5.9
+  pull_request:
+    paths:
+      - "Game/**"
+      - "tools/net-test.sh"
+      - ".github/workflows/unreal-compile.yml"
 
 permissions:
   contents: read
 
 jobs:
   compile:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
-      IMAGE: ghcr.io/epicgames/unreal-engine:${{ inputs.image_tag }}
+      IMAGE: ghcr.io/epicgames/unreal-engine:${{ inputs.image_tag || 'dev-slim-5.9' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -48,7 +55,21 @@ jobs:
 
       - name: Compile
         run: |
-          chmod -R a+rwX Game
+          chmod -R a+rwX Game tools
           docker run --rm -v "$PWD/Game:/project" "$IMAGE" \
             /home/ue4/UnrealEngine/Engine/Build/BatchFiles/Linux/Build.sh \
             RealitySpike Linux Development -project=/project/RealitySpike.uproject
+
+      - name: Cook and package
+        run: |
+          docker run --rm -v "$PWD/Game:/project" "$IMAGE" \
+            /home/ue4/UnrealEngine/Engine/Build/BatchFiles/RunUAT.sh BuildCookRun \
+            -project=/project/RealitySpike.uproject -platform=Linux -clientconfig=Development \
+            -build -cook -stage -pak -archive -archivedirectory=/project/Packaged \
+            -unattended -utf8output
+          df -h /
+
+      - name: Four-player network and save test
+        run: |
+          docker run --rm -v "$PWD/Game:/project" -v "$PWD/tools:/tools:ro" "$IMAGE" \
+            bash /tools/net-test.sh /project/Packaged/Linux/RealitySpike.sh /tmp/net-logs

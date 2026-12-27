@@ -4,6 +4,7 @@
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
+#include "SpikeBot.h"
 #include "SpikeFramework.generated.h"
 
 class ASpikeCharacter;
@@ -51,6 +52,7 @@ public:
 private:
     TArray<float> FrameMs;
     double WindowStart = 0.0;
+    FSpikeBot Bot;
 };
 
 // Status text plus touch buttons.
