@@ -6,9 +6,8 @@ Ordered by dependency. No dates until hardware, time and funding are known.
 - Repository cleanup and web CI (PR #1, merged).
 - Art direction and tested puzzle rules (PR #2, merged).
 
-## 1. Cross-platform foundation (this PR)
-Done when: rules tests pass for 1 to 4 players and compile checks pass in CI; owner
-approves the platform documents.
+## 1. Cross-platform foundation
+Done: PR #3 merged. Spike source is in review; progress is in `SPIKE_EVIDENCE.md`.
 
 ## 2. Unblock (owner)
 Development PC specs; Mac, iPhone/iPad and Android devices available; developer

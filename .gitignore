@@ -22,3 +22,6 @@ DerivedDataCache/
 *.sln
 *.VC.db
 *.VC.opendb
+
+# Packaged builds
+Game/Packaged/
