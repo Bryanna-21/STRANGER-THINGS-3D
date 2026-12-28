@@ -96,10 +96,8 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p shots
-          # TEMPORARY: find a setting that avoids the start-up crash.
-          docker run --rm -u root \
-            -v "$PWD/Game/Packaged/Linux:/play" -v "$PWD/tools:/tools:ro" "$IMAGE" \
-            bash /tools/crash-trace.sh /play
+          docker run --rm -u root -v "$PWD/play:/play" -v "$PWD/tools:/tools:ro" -v "$PWD/shots:/shots" "$IMAGE" \
+            bash /tools/render-test.sh /play /shots
 
       - name: Print the pictures
         if: always()
