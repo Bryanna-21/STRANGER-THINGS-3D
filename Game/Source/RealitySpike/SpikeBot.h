@@ -1,5 +1,5 @@
 // Drives a player from the command line so that a packaged build can be tested
-// without a screen or input device: -SpikeBot=operator|follower|wanderer|observer -SpikeLane=<y>.
+// without a screen or input device: -SpikeBot=operator|follower|wanderer|cheater|observer -SpikeLane=<y>.
 // Uses the same requests and movement input as a person. Inactive in Shipping builds.
 #pragma once
 #include "CoreMinimal.h"

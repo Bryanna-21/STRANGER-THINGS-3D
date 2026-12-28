@@ -19,23 +19,33 @@ class ASpikeCharacter : public ACharacter
     GENERATED_BODY()
 
 public:
-    ASpikeCharacter();
+    ASpikeCharacter(const FObjectInitializer& ObjectInitializer);
 
     bool IsInEcho() const { return bEcho; }
-    void RequestShift() { ServerShift(); }
-    void RequestInteract() { ServerInteract(); }
+    // Takes effect at once on this machine; on a client the host confirms or refuses it.
+    void RequestShift();
+    void RequestInteract() { ServerInteract(bEcho); }
+    // Host only: brings a remote player in line with the reality their device is showing.
+    void ReconcileReality(bool bWanted);
+    void ApplyCollision(bool bInEcho);
+    // Test hook: switch without checking the rules first, to exercise a refusal.
+    void ForceShiftForTest();
     void RequestJump() { Jump(); }
     // Server only: puts a returning player back in the reality they left.
-    void RestoreReality(bool bInEcho) { bEcho = bInEcho; OnRep_Echo(); }
+    void RestoreReality(bool bInEcho) { bStartEcho = bInEcho; OnRep_StartEcho(); }
 
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void PawnClientRestart() override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 private:
-    UFUNCTION(Server, Reliable) void ServerShift();
-    UFUNCTION(Server, Reliable) void ServerInteract();
+    UFUNCTION(Server, Reliable) void ServerInteract(bool bInEcho);
+    UFUNCTION(Client, Reliable) void ClientShiftRefused(bool bServerEcho);
     UFUNCTION() void OnRep_Echo();
+    UFUNCTION() void OnRep_StartEcho();
+    bool CanShiftHere() const;
+    // Host only. False if the rules refuse.
+    bool ShiftNow();
 
     void CreateInputAssets();
     void Move(const FInputActionValue& Value);
@@ -53,5 +63,9 @@ private:
     UPROPERTY() TObjectPtr<UInputAction> ShiftAction;
     UPROPERTY() TObjectPtr<UInputAction> InteractAction;
 
+    // The owner predicts this, so ongoing changes are sent to everyone else only.
     UPROPERTY(ReplicatedUsing = OnRep_Echo) bool bEcho = false;
+    // Sent once, including to the owner: the reality a returning player starts in.
+    UPROPERTY(ReplicatedUsing = OnRep_StartEcho) bool bStartEcho = false;
+    bool bShiftRefused = false;
 };

@@ -3,7 +3,8 @@
 # Usage: tools/net-test.sh <game launcher> [log folder]
 # Phase 1: host + 3 clients finish the region, a 5th player is refused.
 # Phase 2: the host restarts, loads the save, and a joining client receives it.
-# Phase 3: four players again with added latency and packet loss.
+# Phase 3: four players again with added latency and packet loss; a switch must
+#          show at once, and a switch the host refuses must be undone.
 # Phase 4: a player's game is killed and rejoins a full session.
 # Phase 5: the host is killed; a client is told why and can recover the session.
 set -u
@@ -89,6 +90,25 @@ start lag_follower2 127.0.0.1 -SpikeBot=follower -SpikeLane=300
 for n in lag_host lag_operator lag_follower1 lag_follower2; do expect $n "SPIKE: bot .* flags=3 complete=1 " "$n finished under lag"; done
 expect lag_operator "ping=(1[5-9][0-9]|[2-9][0-9][0-9]|[0-9]{4,})" "the added latency was really applied"
 grep -ahE "SPIKE: bot shift took" "$LOGS/lag_operator.log" | sed 's/.*SPIKE: /   measured: /'
+# The switch must show on the player's own device without waiting for the host.
+if grep -aE "SPIKE: bot shift took" "$LOGS/lag_operator.log" | awk '{ for (i = 1; i < NF; i++) if ($i == "took") { n++; if ($(i+1) + 0 >= 100) slow = 1 } } END { exit !(n >= 2 && !slow) }'; then
+  echo "PASS: both switches took under 100 ms on the player's device"
+else
+  echo "FAIL: a switch waited for the network, or was not measured"; FAILED=1
+fi
+expect lag_host "SPIKE: .* shifted to Echo" "host applied the client's switch to Echo"
+expect lag_host "SPIKE: .* shifted to Waking" "host applied the client's switch back"
+grep -a "SPIKE: bot " "$LOGS/lag_operator.log" | tail -1 | sed 's/.*ping=/   operator finished with ping=/'
+stop_all
+
+echo "== Phase 3b: the host refuses a switch"
+start deny_host "/Engine/Maps/Entry?listen?fresh" -SpikeBot=observer
+expect deny_host "SPIKE: bot " "host started"
+start cheater 127.0.0.1 -SpikeBot=cheater
+expect deny_host "SPIKE: refused a shift" "host refused a switch into the lake"
+expect cheater "SPIKE: shift refused by host" "client was told"
+expect cheater "SPIKE: bot role=cheater step=3 .* echo=1 " "client went back to the Echo Realm"
+if grep -aq "shifted to Waking" "$LOGS/deny_host.log"; then echo "FAIL: host applied the refused switch"; FAILED=1; else echo "PASS: host never applied it"; fi
 stop_all
 EXTRA=()
 
