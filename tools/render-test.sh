@@ -3,6 +3,7 @@
 # of each reality. It shows that the game can draw, not how fast it is or how it
 # looks on a real graphics card. CI only: run as root in a disposable container.
 # Usage: tools/render-test.sh <folder holding RealitySpike.sh> <output folder>
+# RENDER_ARGS adds engine arguments, to narrow down a crash.
 set -eu
 GAME_DIR="$1"
 OUT="$2"
@@ -16,7 +17,7 @@ cat > /tmp/shot.sh <<'INNER'
 game="$1/RealitySpike.sh"; out="$2"; name="$3"; role="$4"
 "$game" -windowed -ResX=1280 -ResY=720 -AllowCPUDevices -AllowSoftwareRendering \
   -nosound -unattended -stdout -FullStdOutLogOutput "-ExecCmds=t.MaxFPS 10" \
-  "-SpikeSaveDir=/tmp/render-$name" "-SpikeBot=$role" > "$out/$name.log" 2>&1 &
+  "-SpikeSaveDir=/tmp/render-$name" "-SpikeBot=$role" ${RENDER_ARGS:-} > "$out/$name.log" 2>&1 &
 pid=$!
 result=1
 for _ in $(seq 1 600); do
@@ -36,13 +37,18 @@ chmod a+rx /tmp/shot.sh
 FAILED=0
 for pair in "waking observer" "echo wanderer"; do
   set -- $pair
-  if su ue4 -c "xvfb-run -a -s '-screen 0 1280x720x24' /tmp/shot.sh '$GAME_DIR' '$OUT' $1 $2"; then
+  if su ue4 -c "RENDER_ARGS='${RENDER_ARGS:-}' xvfb-run -a -s '-screen 0 1280x720x24' /tmp/shot.sh '$GAME_DIR' '$OUT' $1 $2"; then
     echo "PASS: drew the game ($1)"
   else
     echo "FAIL: the game did not start with graphics ($1)"
     FAILED=1
   fi
   grep -aE "LogVulkanRHI|LogRHI|LogInit: (Warning|Error)|SPIKE:|Fatal|Error:|Assertion" "$OUT/$1.log" | head -60
-  [ "$FAILED" -ne 0 ] && tail -40 "$OUT/$1.log"
+  if [ "$FAILED" -ne 0 ]; then
+    echo "-- crash report ($1)"
+    grep -aE -A40 "Fatal error!|=== Critical error" "$OUT/$1.log" | head -90
+    echo "-- last lines before the crash ($1)"
+    grep -aB15 -m1 "Signal [0-9]* caught" "$OUT/$1.log"
+  fi
 done
 exit "$FAILED"
