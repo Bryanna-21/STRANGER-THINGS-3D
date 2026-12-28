@@ -9,7 +9,7 @@ GAME_DIR="$1"
 OUT="$2"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq mesa-vulkan-drivers xvfb imagemagick >/dev/null
+apt-get install -y -qq mesa-vulkan-drivers xvfb imagemagick ${RENDER_GDB:+gdb} >/dev/null
 mkdir -p "$OUT"
 chmod a+rwx "$OUT"
 
@@ -17,7 +17,16 @@ cat > /tmp/shot.sh <<'INNER'
 game="$1/RealitySpike.sh"; out="$2"; name="$3"; role="$4"
 # A software renderer can take minutes over its first frames, so the engine's
 # one-minute hang detector is relaxed for this test.
-"$game" "-dpcvars=g.TimeoutForBlockOnRenderFence=900000" -windowed -ResX=1280 -ResY=720 -AllowCPUDevices -AllowSoftwareRendering \
+if [ -n "${RENDER_GDB:-}" ]; then
+  # TEMPORARY: name the code that fails.
+  bin="$1/RealitySpike/Binaries/Linux/RealitySpike"
+  timeout 900 gdb -batch -ex 'handle SIGPIPE nostop noprint' -ex run -ex 'echo == BACKTRACE\n' -ex 'bt 30' \
+    --args "$bin" RealitySpike "-dpcvars=g.TimeoutForBlockOnRenderFence=900000" -windowed -ResX=1280 -ResY=720 \
+    -AllowCPUDevices -AllowSoftwareRendering -nosound -unattended -stdout -FullStdOutLogOutput \
+    "-ExecCmds=t.MaxFPS 10,g.TimeoutForBlockOnRenderFence 900000" 2>&1 | grep -aE -A32 "^== BACKTRACE|Assertion failed|not supported for" | head -50
+  exit 0
+fi
+"$game" "-dpcvars=g.TimeoutForBlockOnRenderFence=900000${RENDER_CVARS:+,$RENDER_CVARS}" -windowed -ResX=1280 -ResY=720 -AllowCPUDevices -AllowSoftwareRendering \
   -nosound -unattended -stdout -FullStdOutLogOutput "-ExecCmds=t.MaxFPS 10,g.TimeoutForBlockOnRenderFence 900000" \
   "-SpikeSaveDir=/tmp/render-$name" "-SpikeBot=$role" ${RENDER_ARGS:-} > "$out/$name.log" 2>&1 &
 pid=$!
@@ -36,10 +45,14 @@ exit "$result"
 INNER
 chmod a+rx /tmp/shot.sh
 
+if [ -n "${RENDER_GDB:-}" ]; then
+  su ue4 -c "RENDER_GDB=1 xvfb-run -a -s '-screen 0 1280x720x24' /tmp/shot.sh '$GAME_DIR' '$OUT' waking observer"
+  exit 0
+fi
 FAILED=0
 for pair in "waking observer" "echo wanderer"; do
   set -- $pair
-  if su ue4 -c "RENDER_ARGS='${RENDER_ARGS:-}' xvfb-run -a -s '-screen 0 1280x720x24' /tmp/shot.sh '$GAME_DIR' '$OUT' $1 $2"; then
+  if su ue4 -c "RENDER_GDB='${RENDER_GDB:-}' RENDER_CVARS='${RENDER_CVARS:-}' RENDER_ARGS='${RENDER_ARGS:-}' xvfb-run -a -s '-screen 0 1280x720x24' /tmp/shot.sh '$GAME_DIR' '$OUT' $1 $2"; then
     echo "PASS: drew the game ($1)"
   else
     echo "FAIL: the game did not start with graphics ($1)"

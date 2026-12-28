@@ -96,8 +96,16 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p shots
-          docker run --rm -u root -v "$PWD/play:/play" -v "$PWD/tools:/tools:ro" -v "$PWD/shots:/shots" "$IMAGE" \
-            bash /tools/render-test.sh /play /shots
+          # TEMPORARY: find the code asking for an unsupported image format, and try switches.
+          run() { docker run --rm -u root "$@" -v "$PWD/tools:/tools:ro" -v "$PWD/shots:/shots" "$IMAGE" bash /tools/render-test.sh /play /shots; }
+          echo "=== VARIANT debugger"
+          run --cap-add=SYS_PTRACE --security-opt seccomp=unconfined -e RENDER_GDB=1 -v "$PWD/Game/Packaged/Linux:/play" || true
+          echo "=== VARIANT nanite-off"
+          run -e RENDER_CVARS="r.Nanite=0" -v "$PWD/play:/play" || true
+          echo "=== VARIANT no-64bit-atomics"
+          run -e RENDER_CVARS="r.Vulkan.Allow64bitShaderAtomics=0,r.Nanite=0" -v "$PWD/play:/play" || true
+          echo "=== VARIANT mobile-renderer"
+          run -e RENDER_ARGS="-featureleveles31" -v "$PWD/play:/play" || true
 
       - name: Print the pictures
         if: always()
