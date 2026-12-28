@@ -95,12 +95,11 @@ jobs:
         id: render
         continue-on-error: true
         run: |
-          mkdir -p shots shots-symbols
-          # TEMPORARY: the copy with symbols, so that a crash names the failing code.
-          docker run --rm -u root -v "$PWD/Game/Packaged/Linux:/play" -v "$PWD/tools:/tools:ro" -v "$PWD/shots-symbols:/shots" "$IMAGE" \
-            bash /tools/render-test.sh /play /shots || true
-          docker run --rm -u root -e RENDER_ARGS="-onethread" -v "$PWD/play:/play" -v "$PWD/tools:/tools:ro" -v "$PWD/shots:/shots" "$IMAGE" \
-            bash /tools/render-test.sh /play /shots
+          mkdir -p shots
+          # TEMPORARY: find where the start-up crash happens.
+          docker run --rm -u root --cap-add=SYS_PTRACE --security-opt seccomp=unconfined \
+            -v "$PWD/Game/Packaged/Linux:/play" -v "$PWD/tools:/tools:ro" "$IMAGE" \
+            bash /tools/crash-trace.sh /play
 
       - name: Print the pictures
         if: always()
