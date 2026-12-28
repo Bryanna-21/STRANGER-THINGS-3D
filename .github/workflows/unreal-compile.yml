@@ -2,7 +2,8 @@ name: Unreal compile (Linux)
 
 # Compiles, packages and runs a headless multiplayer test inside Epic's Linux
 # container. It does not build the Windows or Android game, render anything,
-# or measure performance. Packaged binaries are never uploaded.
+# or measure performance. The packaged game is uploaded only when someone starts
+# the workflow by hand and ticks "publish".
 # Needs the repository secret GHCR_TOKEN (classic token, read:packages only) from a
 # GitHub account linked to Epic Games. Pull requests from forks are skipped.
 on:
@@ -11,6 +12,10 @@ on:
       image_tag:
         description: Tag of ghcr.io/epicgames/unreal-engine
         default: dev-slim-5.9
+      publish:
+        description: Offer the Linux game as a download (the repository is public, so any signed-in GitHub user can fetch it; deleted after 1 day)
+        type: boolean
+        default: false
   pull_request:
     paths:
       - "Game/**"
@@ -73,3 +78,16 @@ jobs:
         run: |
           docker run --rm -v "$PWD/Game:/project" -v "$PWD/tools:/tools:ro" "$IMAGE" \
             bash /tools/net-test.sh /project/Packaged/Linux/RealitySpike.sh /tmp/net-logs
+
+      # Only after the test has passed, and only on request.
+      - name: Pack the game for download
+        if: inputs.publish == true
+        run: tar -czf RealitySpike-Linux.tar.gz -C Game/Packaged/Linux --exclude=Saved --exclude='*.debug' --exclude='*.sym' .
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.publish == true
+        with:
+          name: RealitySpike-Linux
+          path: RealitySpike-Linux.tar.gz
+          retention-days: 1
+          compression-level: 0
