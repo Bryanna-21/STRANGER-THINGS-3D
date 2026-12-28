@@ -84,7 +84,8 @@ Pull request #7, commit f5424bf, same setup as above. All earlier checks passed 
 - A refused player and a player whose host disappeared are given the reason (checked in the
   log; the on-screen text has not been seen, because nothing is rendered).
 - With 100 ms added each way and 2% packet loss, four players finished the region. One run;
-  the two reality switches took 267 ms and 934 ms from request to effect.
+  the first reality switch took 267 ms from request to effect. (The second was recorded as
+  934 ms; that figure was wrong, mostly the test bot's own one-second wait between requests.)
 - A killed player rejoined a full session before timing out, replaced the dead connection
   and was restored to the same place in the Echo Realm.
 - After the host was killed, the client timed out (20 s), recovered the session's progress

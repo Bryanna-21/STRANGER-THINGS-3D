@@ -32,11 +32,14 @@ void FSpikeBot::Tick(ASpikePlayerController& Controller, float DeltaSeconds)
 
     // Requests are repeated once a second until the replicated result arrives.
     auto Ask = [this](auto Request) { if (SinceRequest >= 1.f) { SinceRequest = 0.f; Request(); } };
-    // Timed from the first request, to show the delay a player would feel.
+    // Timed from the first request actually made, to show the delay a player would feel.
     auto Shift = [this, Me, &Ask]
     {
-        if (ShiftAsked == 0.0) { ShiftAsked = FPlatformTime::Seconds(); bShiftFrom = Me->IsInEcho(); }
-        Ask([Me] { Me->RequestShift(); });
+        Ask([this, Me]
+        {
+            if (ShiftAsked == 0.0) { ShiftAsked = FPlatformTime::Seconds(); bShiftFrom = Me->IsInEcho(); }
+            Me->RequestShift();
+        });
     };
     if (ShiftAsked != 0.0 && Me->IsInEcho() != bShiftFrom)
     {
