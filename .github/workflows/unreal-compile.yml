@@ -20,6 +20,7 @@ on:
     paths:
       - "Game/**"
       - "tools/net-test.sh"
+      - "tools/render-test.sh"
       - ".github/workflows/unreal-compile.yml"
 
 permissions:
@@ -74,17 +75,45 @@ jobs:
             -unattended -utf8output
           df -h /
 
+      # Packed on every run, and tested from the unpacked copy, so that what is offered
+      # for download is what was tested.
+      - name: Pack and unpack the game
+        run: |
+          tar -czf RealitySpike-Linux.tar.gz -C Game/Packaged/Linux --exclude=Saved --exclude='*.debug' --exclude='*.sym' .
+          ls -lh RealitySpike-Linux.tar.gz
+          mkdir play && tar -xzf RealitySpike-Linux.tar.gz -C play
+          chmod -R a+rwX play
+
       - name: Four-player network and save test
         run: |
-          docker run --rm -v "$PWD/Game:/project" -v "$PWD/tools:/tools:ro" "$IMAGE" \
-            bash /tools/net-test.sh /project/Packaged/Linux/RealitySpike.sh /tmp/net-logs
+          docker run --rm -v "$PWD/play:/play" -v "$PWD/tools:/tools:ro" "$IMAGE" \
+            bash /tools/net-test.sh /play/RealitySpike.sh /tmp/net-logs
 
-      # Only after the test has passed, and only on request.
-      - name: Pack the game for download
-        if: inputs.publish == true
-        run: tar -czf RealitySpike-Linux.tar.gz -C Game/Packaged/Linux --exclude=Saved --exclude='*.debug' --exclude='*.sym' .
+      # Informative: a software renderer differs from a real graphics card, so a failure
+      # here is read, not treated as blocking.
+      - name: Start the game with graphics
+        id: render
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          docker run --rm -u root -v "$PWD/play:/play" -v "$PWD/tools:/tools:ro" -v "$PWD/shots:/shots" "$IMAGE" \
+            bash /tools/render-test.sh /play /shots
 
-      - uses: actions/upload-artifact@v4
+      - name: Print the pictures
+        if: always()
+        run: |
+          for f in shots/*.jpg; do
+            [ -e "$f" ] || continue
+            echo "BEGIN-SHOT $(basename "$f")"
+            base64 -w 200 "$f"
+            echo "END-SHOT"
+          done
+          if [ "${{ steps.render.outcome }}" != success ]; then
+            echo "::warning::The game did not draw on the software renderer. See the step 'Start the game with graphics'."
+          fi
+
+      # Only after the network test has passed, and only on request.
+      - uses: actions/upload-artifact@v7
         if: inputs.publish == true
         with:
           name: RealitySpike-Linux

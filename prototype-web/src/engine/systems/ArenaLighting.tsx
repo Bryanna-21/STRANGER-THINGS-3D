@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { Color, Fog, type DirectionalLight, type PointLight } from 'three';
 import { useGameStore } from '../../store/gameStore';
 
@@ -15,12 +15,12 @@ const warmKeyColor = new Color('#ffe5b4');
 const otherSideKeyColor = new Color('#ff5c77');
 
 export function ArenaLighting() {
-  const { scene } = useThree();
   const riftLightRef = useRef<PointLight | null>(null);
   const dirLightRef = useRef<DirectionalLight | null>(null);
   const pulseClockRef = useRef(0);
 
-  useFrame((_, delta) => {
+  // The scene comes from the frame callback, which is the place to change it.
+  useFrame(({ scene }, delta) => {
     const dt = Math.min(delta, 0.05);
     const state = useGameStore.getState();
     const isOverdrive = state.phase === 'overdrive';
