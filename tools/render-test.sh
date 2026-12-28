@@ -15,12 +15,14 @@ chmod a+rwx "$OUT"
 
 cat > /tmp/shot.sh <<'INNER'
 game="$1/RealitySpike.sh"; out="$2"; name="$3"; role="$4"
-"$game" -windowed -ResX=1280 -ResY=720 -AllowCPUDevices -AllowSoftwareRendering \
-  -nosound -unattended -stdout -FullStdOutLogOutput "-ExecCmds=t.MaxFPS 10" \
+# A software renderer can take minutes over its first frames, so the engine's
+# one-minute hang detector is relaxed for this test.
+"$game" "-dpcvars=g.TimeoutForBlockOnRenderFence=900000" -windowed -ResX=1280 -ResY=720 -AllowCPUDevices -AllowSoftwareRendering \
+  -nosound -unattended -stdout -FullStdOutLogOutput "-ExecCmds=t.MaxFPS 10,g.TimeoutForBlockOnRenderFence 900000" \
   "-SpikeSaveDir=/tmp/render-$name" "-SpikeBot=$role" ${RENDER_ARGS:-} > "$out/$name.log" 2>&1 &
 pid=$!
 result=1
-for _ in $(seq 1 600); do
+for _ in $(seq 1 900); do
   if grep -aq "SPIKE: bot " "$out/$name.log"; then result=0; break; fi
   kill -0 "$pid" 2>/dev/null || break
   sleep 1
