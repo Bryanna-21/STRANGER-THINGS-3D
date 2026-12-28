@@ -57,4 +57,13 @@ inline Place placeAt(float x, float y) {
     return TowerTop;
 }
 
+// Whether a player standing at (x, y) may switch to the other reality. The host
+// decides with this; a client uses it to show the switch before the host answers.
+inline bool canShift(float x, float y, Reality from, uint32_t flags) {
+    State s;
+    s.flags = flags;
+    s.players = {{placeAt(x, y), from}};
+    return reality::shift(make(), s, 0) && !blocked(x, y, s.players[0].reality, flags);
+}
+
 } // namespace outpost

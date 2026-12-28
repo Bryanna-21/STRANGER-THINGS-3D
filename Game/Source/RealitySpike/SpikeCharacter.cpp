@@ -1,5 +1,7 @@
 #include "SpikeCharacter.h"
 #include "SpikeFramework.h"
+#include "SpikeMovement.h"
+#include "OutpostLayout.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -14,7 +16,8 @@
 #include "Net/UnrealNetwork.h"
 #include "UObject/ConstructorHelpers.h"
 
-ASpikeCharacter::ASpikeCharacter()
+ASpikeCharacter::ASpikeCharacter(const FObjectInitializer& ObjectInitializer)
+    : Super(ObjectInitializer.SetDefaultSubobjectClass<USpikeMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
     GetCapsuleComponent()->InitCapsuleSize(35.f, 90.f);
     GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_WakingWorld, ECR_Block);
@@ -130,32 +133,96 @@ void ASpikeCharacter::LookStick(const FInputActionValue& Value)
     AddControllerPitchInput(-V.Y);
 }
 
-// Server only: the rules decide. Clients wait for replication (no prediction yet).
-void ASpikeCharacter::ServerShift_Implementation()
+bool ASpikeCharacter::CanShiftHere() const
 {
-    if (ASpikeGameMode* Mode = GetWorld()->GetAuthGameMode<ASpikeGameMode>())
-        if (Mode->TryShift(this))
-        {
-            bEcho = !bEcho;
-            OnRep_Echo();
-            UE_LOG(LogTemp, Display, TEXT("SPIKE: %s shifted to %s"), *GetName(), bEcho ? TEXT("Echo") : TEXT("Waking"));
-        }
+    const ASpikeGameState* State = GetWorld()->GetGameState<ASpikeGameState>();
+    const FVector L = GetActorLocation();
+    return State && outpost::canShift(L.X, L.Y, bEcho ? reality::Echo : reality::Waking, State->Flags);
 }
 
-void ASpikeCharacter::ServerInteract_Implementation()
+void ASpikeCharacter::RequestShift()
 {
+    if (HasAuthority())
+    {
+        ShiftNow();
+    }
+    else if (CanShiftHere())
+    {
+        // Shown now. The next movement update tells the host.
+        bEcho = !bEcho;
+        ApplyCollision(bEcho);
+    }
+}
+
+void ASpikeCharacter::ForceShiftForTest()
+{
+#if !UE_BUILD_SHIPPING
+    if (!HasAuthority())
+    {
+        bEcho = !bEcho;
+        ApplyCollision(bEcho);
+    }
+#endif
+}
+
+bool ASpikeCharacter::ShiftNow()
+{
+    ASpikeGameMode* Mode = GetWorld()->GetAuthGameMode<ASpikeGameMode>();
+    if (!Mode || !Mode->TryShift(this)) return false;
+    bEcho = !bEcho;
+    ApplyCollision(bEcho);
+    UE_LOG(LogTemp, Display, TEXT("SPIKE: %s shifted to %s"), *GetName(), bEcho ? TEXT("Echo") : TEXT("Waking"));
+    return true;
+}
+
+// The flag arrives with every move, so this compares states rather than counting
+// requests. A refusal is sent once, until the client agrees again.
+void ASpikeCharacter::ReconcileReality(bool bWanted)
+{
+    if (bWanted == bEcho)
+    {
+        bShiftRefused = false;
+    }
+    else if (!bShiftRefused && !ShiftNow())
+    {
+        bShiftRefused = true;
+        UE_LOG(LogTemp, Display, TEXT("SPIKE: refused a shift by %s"), *GetName());
+        ClientShiftRefused(bEcho);
+    }
+}
+
+void ASpikeCharacter::ClientShiftRefused_Implementation(bool bServerEcho)
+{
+    bEcho = bServerEcho;
+    ApplyCollision(bEcho);
+    UE_LOG(LogTemp, Display, TEXT("SPIKE: shift refused by host"));
+}
+
+void ASpikeCharacter::ServerInteract_Implementation(bool bInEcho)
+{
+    // The switch may not have arrived yet if a movement packet was lost.
+    ReconcileReality(bInEcho);
     if (ASpikeGameMode* Mode = GetWorld()->GetAuthGameMode<ASpikeGameMode>())
         Mode->TryInteract(this);
 }
 
-void ASpikeCharacter::OnRep_Echo()
+void ASpikeCharacter::ApplyCollision(bool bInEcho)
 {
-    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_WakingWorld, bEcho ? ECR_Ignore : ECR_Block);
-    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_EchoWorld, bEcho ? ECR_Block : ECR_Ignore);
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_WakingWorld, bInEcho ? ECR_Ignore : ECR_Block);
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_EchoWorld, bInEcho ? ECR_Block : ECR_Ignore);
+}
+
+void ASpikeCharacter::OnRep_Echo() { ApplyCollision(bEcho); }
+
+void ASpikeCharacter::OnRep_StartEcho()
+{
+    bEcho = bStartEcho;
+    ApplyCollision(bEcho);
 }
 
 void ASpikeCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-    DOREPLIFETIME(ASpikeCharacter, bEcho);
+    DOREPLIFETIME_CONDITION(ASpikeCharacter, bEcho, COND_SkipOwner);
+    DOREPLIFETIME_CONDITION(ASpikeCharacter, bStartEcho, COND_InitialOnly);
 }

@@ -1,8 +1,10 @@
 #include "SpikeBot.h"
 #include "SpikeCharacter.h"
+#include "SpikeMovement.h"
 #include "SpikeFramework.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerState.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "OutpostLayout.h"
@@ -30,11 +32,14 @@ void FSpikeBot::Tick(ASpikePlayerController& Controller, float DeltaSeconds)
 
     // Requests are repeated once a second until the replicated result arrives.
     auto Ask = [this](auto Request) { if (SinceRequest >= 1.f) { SinceRequest = 0.f; Request(); } };
-    // Timed from the first request, to show the delay a player would feel.
+    // Timed from the first request actually made, to show the delay a player would feel.
     auto Shift = [this, Me, &Ask]
     {
-        if (ShiftAsked == 0.0) { ShiftAsked = FPlatformTime::Seconds(); bShiftFrom = Me->IsInEcho(); }
-        Ask([Me] { Me->RequestShift(); });
+        Ask([this, Me]
+        {
+            if (ShiftAsked == 0.0) { ShiftAsked = FPlatformTime::Seconds(); bShiftFrom = Me->IsInEcho(); }
+            Me->RequestShift();
+        });
     };
     if (ShiftAsked != 0.0 && Me->IsInEcho() != bShiftFrom)
     {
@@ -77,6 +82,18 @@ void FSpikeBot::Tick(ASpikePlayerController& Controller, float DeltaSeconds)
         default: break;
         }
     }
+    else if (Role == TEXT("cheater"))
+    {
+        // Walks under the lake in the Echo Realm, then claims to be in the Waking
+        // world, where that spot is water. The host must refuse.
+        switch (Step)
+        {
+        case 0: if (Me->IsInEcho()) ++Step; else Shift(); break;
+        case 1: WalkTo(2000.f, 0.f); break;
+        case 2: if (SinceRequest >= 1.f) { Me->ForceShiftForTest(); ++Step; } break;
+        default: break;
+        }
+    }
     else if (Role == TEXT("follower"))
     {
         switch (Step)
@@ -96,9 +113,10 @@ void FSpikeBot::Tick(ASpikePlayerController& Controller, float DeltaSeconds)
         SinceReport = 0.f;
         const FVector L = Me->GetActorLocation();
         const APlayerState* Player = Me->GetPlayerState();
-        UE_LOG(LogTemp, Display, TEXT("SPIKE: bot role=%s step=%d seen=%d echo=%d flags=%u complete=%d pos=%.0f,%.0f,%.0f ping=%.0f"),
+        UE_LOG(LogTemp, Display, TEXT("SPIKE: bot role=%s step=%d seen=%d echo=%d flags=%u complete=%d pos=%.0f,%.0f,%.0f ping=%.0f corrections=%d"),
             *Role, Step, Seen, Me->IsInEcho() ? 1 : 0, State->Flags, State->bComplete ? 1 : 0, L.X, L.Y, L.Z,
-            Player ? Player->GetPingInMilliseconds() : 0.f);
+            Player ? Player->GetPingInMilliseconds() : 0.f,
+            CastChecked<USpikeMovementComponent>(Me->GetCharacterMovement())->Corrections);
     }
 #endif
 }

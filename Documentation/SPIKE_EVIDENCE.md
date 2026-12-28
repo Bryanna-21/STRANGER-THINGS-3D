@@ -84,7 +84,8 @@ Pull request #7, commit f5424bf, same setup as above. All earlier checks passed 
 - A refused player and a player whose host disappeared are given the reason (checked in the
   log; the on-screen text has not been seen, because nothing is rendered).
 - With 100 ms added each way and 2% packet loss, four players finished the region. One run;
-  the two reality switches took 267 ms and 934 ms from request to effect.
+  the first reality switch took 267 ms from request to effect. (The second was recorded as
+  934 ms; that figure was wrong, mostly the test bot's own one-second wait between requests.)
 - A killed player rejoined a full session before timing out, replaced the dead connection
   and was restored to the same place in the Echo Realm.
 - After the host was killed, the client timed out (20 s), recovered the session's progress
@@ -92,3 +93,14 @@ Pull request #7, commit f5424bf, same setup as above. All earlier checks passed 
 
 Not covered: hosting again and others joining after host loss, a clean host exit, phones
 being backgrounded, switching networks, separate machines.
+
+### 28 December 2026: predicted reality switch
+Pull request #8, commit ba1b7c9, same setup. All earlier checks passed again, plus:
+- With 100 ms each way and 2% packet loss, both switches showed on the player's device in
+  33 ms (the next frame at the test's 30 fps). Before: 267 ms for the first switch.
+- The host applied both switches, and refused one that would have put a player in the lake;
+  the player was switched back.
+- Position corrections for the switching player: 4 in this run (while walking, not at a
+  switch), 0 in the previous run. One run each.
+
+Not covered: how the switch or a refusal looks and feels; how long other players take to see it.

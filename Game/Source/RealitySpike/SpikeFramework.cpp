@@ -136,13 +136,8 @@ static reality::State Snapshot(const TArray<ASpikeCharacter*>& All, uint32 Flags
 
 bool ASpikeGameMode::TryShift(ASpikeCharacter* Who)
 {
-    const TArray<ASpikeCharacter*> All = Characters();
-    const int32 Index = All.IndexOfByKey(Who);
-    if (Index == INDEX_NONE) return false;
-    reality::State S = Snapshot(All, GetGameState<ASpikeGameState>()->Flags);
-    if (!reality::shift(outpost::make(), S, Index)) return false;
     const FVector L = Who->GetActorLocation();
-    return !outpost::blocked(L.X, L.Y, S.players[Index].reality, S.flags);
+    return outpost::canShift(L.X, L.Y, Who->IsInEcho() ? reality::Echo : reality::Waking, GetGameState<ASpikeGameState>()->Flags);
 }
 
 void ASpikeGameMode::TryInteract(ASpikeCharacter* Who)

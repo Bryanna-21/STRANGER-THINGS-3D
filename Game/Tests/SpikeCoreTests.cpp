@@ -65,6 +65,14 @@ int main() {
     CHECK(level.places[placeAt(WheelX, WheelY - 100)].realities == Both);
     CHECK(placeAt(WheelX, WheelY) == SluiceHouse);
 
+    CHECK(canShift(0.f, 0.f, reality::Waking, 0));              // shore
+    CHECK(canShift(2000.f, 0.f, reality::Waking, 0));           // the Echo lakebed is still dry
+    CHECK(canShift(2000.f, 0.f, reality::Echo, 0) == false);    // would be in the lake
+    CHECK(canShift(2000.f, 0.f, reality::Echo, 3));             // drained
+    CHECK(canShift(2000.f, 0.f, reality::Waking, 3) == false);  // would be in the flood
+    CHECK(canShift(3000.f, 0.f, reality::Waking, 3) == false);  // inside the root wall
+    CHECK(canShift(4400.f, 0.f, reality::Waking, 3) == false);  // the Echo tower has fallen
+
     // Golden save: every platform must produce and accept exactly these bytes.
     const std::string golden = "RSAVE 1\nflags=3\ncheck=" + std::to_string(checksum("RSAVE 1\nflags=3\n")) + "\n";
     CHECK(checksum("a") == 0xe40c292cu);
