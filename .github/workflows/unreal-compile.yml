@@ -96,8 +96,8 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p shots
-          # TEMPORARY: find where the start-up crash happens.
-          docker run --rm -u root --cap-add=SYS_PTRACE --security-opt seccomp=unconfined \
+          # TEMPORARY: find a setting that avoids the start-up crash.
+          docker run --rm -u root \
             -v "$PWD/Game/Packaged/Linux:/play" -v "$PWD/tools:/tools:ro" "$IMAGE" \
             bash /tools/crash-trace.sh /play
 
