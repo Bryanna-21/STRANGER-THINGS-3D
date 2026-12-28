@@ -2,6 +2,7 @@
 #include "SpikeCharacter.h"
 #include "SpikeFramework.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerState.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "OutpostLayout.h"
@@ -29,6 +30,17 @@ void FSpikeBot::Tick(ASpikePlayerController& Controller, float DeltaSeconds)
 
     // Requests are repeated once a second until the replicated result arrives.
     auto Ask = [this](auto Request) { if (SinceRequest >= 1.f) { SinceRequest = 0.f; Request(); } };
+    // Timed from the first request, to show the delay a player would feel.
+    auto Shift = [this, Me, &Ask]
+    {
+        if (ShiftAsked == 0.0) { ShiftAsked = FPlatformTime::Seconds(); bShiftFrom = Me->IsInEcho(); }
+        Ask([Me] { Me->RequestShift(); });
+    };
+    if (ShiftAsked != 0.0 && Me->IsInEcho() != bShiftFrom)
+    {
+        UE_LOG(LogTemp, Display, TEXT("SPIKE: bot shift took %.0f ms"), (FPlatformTime::Seconds() - ShiftAsked) * 1000.0);
+        ShiftAsked = 0.0;
+    }
     auto WalkTo = [this, Me](float X, float Y)
     {
         const FVector L = Me->GetActorLocation();
@@ -43,16 +55,25 @@ void FSpikeBot::Tick(ASpikePlayerController& Controller, float DeltaSeconds)
         switch (Step)
         {
         case 0: if (Seen >= 4) ++Step; break;
-        case 1: if (Me->IsInEcho()) ++Step; else Ask([Me] { Me->RequestShift(); }); break;
+        case 1: if (Me->IsInEcho()) ++Step; else Shift(); break;
         case 2: WalkTo(900.f, 0.f); break;
         case 3: WalkTo(2000.f, 0.f); break;
         case 4: WalkTo(2000.f, 1150.f); break;
         case 5: if (State->Flags & outpost::RootsCut) ++Step; else Ask([Me] { Me->RequestInteract(); }); break;
-        case 6: if (!Me->IsInEcho()) ++Step; else Ask([Me] { Me->RequestShift(); }); break;
+        case 6: if (!Me->IsInEcho()) ++Step; else Shift(); break;
         case 7: if (State->Flags & outpost::SluiceOpen) ++Step; else Ask([Me] { Me->RequestInteract(); }); break;
         case 8: WalkTo(2000.f, 0.f); break;
         case 9: WalkTo(3400.f, Lane); break;
         case 10: WalkTo(4450.f, Lane); break;
+        default: break;
+        }
+    }
+    else if (Role == TEXT("wanderer"))
+    {
+        switch (Step)
+        {
+        case 0: if (Me->IsInEcho()) ++Step; else Shift(); break;
+        case 1: WalkTo(500.f, 200.f); break;
         default: break;
         }
     }
@@ -74,8 +95,10 @@ void FSpikeBot::Tick(ASpikePlayerController& Controller, float DeltaSeconds)
         LastReported = Key;
         SinceReport = 0.f;
         const FVector L = Me->GetActorLocation();
-        UE_LOG(LogTemp, Display, TEXT("SPIKE: bot role=%s step=%d seen=%d echo=%d flags=%u complete=%d pos=%.0f,%.0f,%.0f"),
-            *Role, Step, Seen, Me->IsInEcho() ? 1 : 0, State->Flags, State->bComplete ? 1 : 0, L.X, L.Y, L.Z);
+        const APlayerState* Player = Me->GetPlayerState();
+        UE_LOG(LogTemp, Display, TEXT("SPIKE: bot role=%s step=%d seen=%d echo=%d flags=%u complete=%d pos=%.0f,%.0f,%.0f ping=%.0f"),
+            *Role, Step, Seen, Me->IsInEcho() ? 1 : 0, State->Flags, State->bComplete ? 1 : 0, L.X, L.Y, L.Z,
+            Player ? Player->GetPingInMilliseconds() : 0.f);
     }
 #endif
 }

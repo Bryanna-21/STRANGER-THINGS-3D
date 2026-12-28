@@ -25,6 +25,8 @@ public:
     void RequestShift() { ServerShift(); }
     void RequestInteract() { ServerInteract(); }
     void RequestJump() { Jump(); }
+    // Server only: puts a returning player back in the reality they left.
+    void RestoreReality(bool bInEcho) { bEcho = bInEcho; OnRep_Echo(); }
 
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void PawnClientRestart() override;
