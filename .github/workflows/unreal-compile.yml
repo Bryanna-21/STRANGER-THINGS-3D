@@ -90,22 +90,16 @@ jobs:
             bash /tools/net-test.sh /play/RealitySpike.sh /tmp/net-logs
 
       # Informative: a software renderer differs from a real graphics card, so a failure
-      # here is read, not treated as blocking.
+      # here is read, not treated as blocking. Run on the runner's own Ubuntu rather than
+      # in the engine image, whose older Mesa is unlike what a player would have.
       - name: Start the game with graphics
         id: render
         continue-on-error: true
+        timeout-minutes: 40
         run: |
-          mkdir -p shots
-          # TEMPORARY: find the code asking for an unsupported image format, and try switches.
-          run() { docker run --rm -u root "$@" -v "$PWD/tools:/tools:ro" -v "$PWD/shots:/shots" "$IMAGE" bash /tools/render-test.sh /play /shots; }
-          echo "=== VARIANT debugger"
-          run --cap-add=SYS_PTRACE --security-opt seccomp=unconfined -e RENDER_GDB=1 -v "$PWD/Game/Packaged/Linux:/play" || true
-          echo "=== VARIANT nanite-off"
-          run -e RENDER_CVARS="r.Nanite=0" -v "$PWD/play:/play" || true
-          echo "=== VARIANT no-64bit-atomics"
-          run -e RENDER_CVARS="r.Vulkan.Allow64bitShaderAtomics=0,r.Nanite=0" -v "$PWD/play:/play" || true
-          echo "=== VARIANT mobile-renderer"
-          run -e RENDER_ARGS="-featureleveles31" -v "$PWD/play:/play" || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers vulkan-tools xvfb imagemagick > /dev/null
+          bash tools/render-test.sh "$PWD/play" "$PWD/shots"
 
       - name: Print the pictures
         if: always()
