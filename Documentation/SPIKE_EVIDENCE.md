@@ -104,3 +104,18 @@ Pull request #8, commit ba1b7c9, same setup. All earlier checks passed again, pl
   switch), 0 in the previous run. One run each.
 
 Not covered: how the switch or a refusal looks and feels; how long other players take to see it.
+
+### 29 December 2026: first rendered frames (software renderer)
+Pull request #11, commit adb9953. The packed Linux download, unpacked and run on a GitHub
+Ubuntu runner with Mesa 26.2.4 (llvmpipe, no graphics card). The four-player network and
+save test passed from the same download.
+- With `-sm5`, the game drew both the Waking view and the Echo Realm view: greybox level,
+  placeholder player, status line. One screenshot of each was taken and looked at.
+- Without it, the engine picked SM6 and crashed at start-up inside the software driver
+  (read of address 0x60 in libvulkan_lvp.so). Not tested on a real graphics card.
+- SM5 needs `r.Vulkan.AllowDynamicRendering=0` (Config/Linux): without it, an earlier run
+  crashed at start-up.
+- About 1.5 s per frame. This says nothing about performance on real hardware.
+
+Not covered: a real graphics card, keyboard and mouse, a window a person is looking at,
+Windows, Android, two separate machines. ES3.1 was not reached in this run.

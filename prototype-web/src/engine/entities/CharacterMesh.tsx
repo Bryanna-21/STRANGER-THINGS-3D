@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { Group } from 'three';
+import type { Group, Mesh } from 'three';
 
 export type RigVariant = 'player' | 'boss';
 
@@ -27,6 +27,7 @@ export function CharacterMesh({
   const rightLegRef = useRef<Group | null>(null);
   const leftKneeRef = useRef<Group | null>(null);
   const rightKneeRef = useRef<Group | null>(null);
+  const focusGlowRef = useRef<Mesh | null>(null);
   const clockRef = useRef(0);
 
   const isPlayer = variant === 'player';
@@ -46,6 +47,9 @@ export function CharacterMesh({
     const moving = isMovingRef.current;
     const casting = isCastingRef.current;
     const warded = isWardedRef.current;
+
+    // Set here because changing a ref does not redraw the component.
+    if (focusGlowRef.current) focusGlowRef.current.visible = casting || warded;
 
     clockRef.current += dt * (moving ? 10.5 : 3.0);
     const t = clockRef.current;
@@ -165,12 +169,10 @@ export function CharacterMesh({
         </mesh>
 
         {/* Subtle Telekinetic Focus Glow on Forehead/Chest When Active */}
-        {(isCastingRef.current || isWardedRef.current) && (
-          <mesh position={[0, 0.34, 0.22]}>
-            <sphereGeometry args={[0.065, 12, 12]} />
-            <meshBasicMaterial color={auraColor} />
-          </mesh>
-        )}
+        <mesh ref={focusGlowRef} position={[0, 0.34, 0.22]} visible={false}>
+          <sphereGeometry args={[0.065, 12, 12]} />
+          <meshBasicMaterial color={auraColor} />
+        </mesh>
 
         {/* Left Shoulder & Articulated Arm */}
         <group ref={leftArmRef} position={[-0.29, 0.45, 0]}>

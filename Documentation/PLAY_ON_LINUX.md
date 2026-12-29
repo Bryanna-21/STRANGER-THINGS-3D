@@ -1,7 +1,8 @@
 # Playing the spike from a USB stick
 
-A greybox test, not the finished game. It has not yet been run with graphics, so the
-first start may fail. Nothing is installed on the PC.
+A greybox test (plain blocks, no final art). It has drawn on GitHub's software renderer
+with `-sm5`, but has not run on a real graphics card or been played with a keyboard, so
+it may still fail on your PC. Nothing is installed on the PC.
 
 ## Make the build
 1. Actions, "Unreal compile (Linux)", **Run workflow**, tick **publish**, run.
@@ -22,7 +23,7 @@ first start may fail. Nothing is installed on the PC.
    cd ~/Downloads
    unzip RealitySpike-Linux.zip
    mkdir game && tar -xzf RealitySpike-Linux.tar.gz -C game
-   cd game && ./RealitySpike.sh -log
+   cd game && ./RealitySpike.sh -sm5 -log
    ```
 
 | Action | Key |
@@ -30,6 +31,8 @@ first start may fail. Nothing is installed on the PC.
 | Move / look / jump | WASD / mouse / Space |
 | Switch reality | R |
 | Use the wheel | E |
+
+`-sm5` matters: without it, the software renderer test crashed at start-up.
 
 If it does not start, photograph the last lines in the terminal. Everything in the Ubuntu
 session, including the download and your save, is lost when you shut down.
