@@ -35,7 +35,7 @@ for pair in "waking observer" "echo wanderer"; do
     fi
     pkill -9 -P "$pid" 2>/dev/null; kill -9 "$pid" 2>/dev/null
     exit "$result"
-  ' shot "$GAME" "$OUT" "$name" "$role"
+  ' shot "$GAME" "$OUT" "$name" "$role" "$log"
   if [ $? -eq 0 ]; then
     echo "PASS: drew the game ($name)"
   else
