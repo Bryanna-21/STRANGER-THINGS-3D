@@ -1,0 +1,90 @@
+name: Stranger Things Android compiler
+
+# Builds the Unreal Engine project in Game/ for Android ARM64.
+# This packages the current RealitySpike technical spike, not a finished production game.
+# Requires GHCR_TOKEN: a read:packages token for an Epic-linked GitHub account.
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Epic Unreal Engine container tag
+        required: true
+        default: dev-slim-5.9
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Build installable Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      IMAGE: ghcr.io/epicgames/unreal-engine:${{ inputs.image_tag }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Log in to Epic's Unreal Engine container registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [ -z "$GHCR_TOKEN" ]; then
+            echo "::error::GHCR_TOKEN is missing. Add a read:packages token for an Epic-linked GitHub account in repository Actions secrets."
+            exit 1
+          fi
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$OWNER" --password-stdin
+
+      - name: Free runner disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift
+          docker system prune -af
+          df -h /
+
+      - name: Pull Unreal Engine 5.9 build image
+        run: docker pull "$IMAGE"
+
+      - name: Verify Android toolchain and package the game
+        run: |
+          chmod -R a+rwX Game
+          docker run --rm -v "$PWD/Game:/project" "$IMAGE" bash -lc '
+            set -euo pipefail
+            ENGINE=/home/ue4/UnrealEngine
+            UAT="$ENGINE/Engine/Build/BatchFiles/RunUAT.sh"
+            test -x "$UAT" || { echo "Unreal Automation Tool was not found in the selected image."; exit 1; }
+            echo "Android SDK/NDK environment:"
+            env | grep -E "^(ANDROID|JAVA_HOME|NDK)" | sort || true
+            "$UAT" BuildCookRun \
+              -project=/project/RealitySpike.uproject \
+              -noP4 -platform=Android -cookflavor=ASTC \
+              -clientconfig=Development -build -cook -stage -pak -archive -package \
+              -prereqs -archivedirectory=/project/Packaged \
+              -unattended -utf8output
+          '
+
+      - name: Locate and validate the APK
+        run: |
+          APK="$(find Game/Packaged -type f -name '*.apk' -size +1M -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Unreal completed without producing an APK. Inspect the packaging log above."
+            find Game/Packaged -maxdepth 5 -type f -print 2>/dev/null || true
+            exit 1
+          fi
+          cp "$APK" STRANGER-THINGS-Android.apk
+          file STRANGER-THINGS-Android.apk
+          ls -lh STRANGER-THINGS-Android.apk
+          test "$(stat -c%s STRANGER-THINGS-Android.apk)" -gt 1048576
+
+      - name: Publish direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: stranger-things-android-latest
+          name: Stranger Things Android build (latest)
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: STRANGER-THINGS-Android.apk
