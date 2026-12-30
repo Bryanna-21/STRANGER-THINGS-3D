@@ -31,7 +31,12 @@ iOS: investigate compression and packaging first.
 ## Proposed, awaiting approval
 First region: lakeshore outpost, forest trail and watchtower (`VERTICAL_SLICE.md`).
 
+## Story and production bible (owner, 30 December 2026)
+Adopted as the direction: *The Hollow Current* (working title, pending originality and
+trademark review), Alderreach, four playable characters, eight regions, ten chapters,
+three endings. See `GAME_DESIGN_BIBLE.md`.
+
 ## Open (not decided)
-Title, town name (the references show "HAWTHORNE"), era, setting, cast, creatures, story; minimum device specifications;
+Final title; era; minimum device specifications;
 session provider; dedicated servers; cross-purchase; budget, team and dates; whether this repository
 stays public.

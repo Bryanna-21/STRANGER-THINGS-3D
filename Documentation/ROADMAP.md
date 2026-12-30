@@ -1,5 +1,8 @@
 # Roadmap
 
+The full-game stages are in `PRODUCTION_ROADMAP.md`; the gaps are in `GAP_REPORT.md`.
+This page covers the technical spike.
+
 Ordered by dependency. No dates until hardware, time and funding are known.
 
 ## Done

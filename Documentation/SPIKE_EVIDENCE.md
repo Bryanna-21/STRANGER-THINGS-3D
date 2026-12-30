@@ -119,3 +119,7 @@ save test passed from the same download.
 
 Not covered: a real graphics card, keyboard and mouse, a window a person is looking at,
 Windows, Android, two separate machines. ES3.1 was not reached in this run.
+
+### 30 December 2026: Android package attempt
+Actions run 52725683635 (`android-apk.yml`, `dev-slim-5.9`). Failed before compiling:
+"The Android platform is not supported from this engine distribution." No APK was made.
